@@ -1,1073 +1,998 @@
 <!doctype html>
-<html lang="th">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>ระบบจองหอพักนักศึกษา 2569</title>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ระบบทุนการศึกษาต่อเนื่อง | ARU</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color:#132b29;background:#f4f7f5;font-family:Anuphan,system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}
+header{background:#103a34;color:#fff;padding:28px max(20px,calc((100vw - 1712px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+h1,h2,p{margin:0 0 10px}header p{color:#c0e3d7;margin:0}main{max-width:1760px;margin:auto;padding:24px}
+section,details,dialog{background:white;border:1px solid #dce6df;border-radius:16px;padding:20px;margin-bottom:16px}
+section#login{max-width:480px;margin:28px auto}
+form,.filters,.actions,.stats{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:12px 0}#login form{display:grid}
+.stats>div{flex:1 1 160px;background:#e8f1ec;border-radius:12px;padding:14px}.stats strong{display:block;font-size:1.5rem}
+label{display:grid;gap:5px;font-size:.93rem}.check{display:flex;align-items:center}input,button,select,textarea{font:inherit;border-radius:8px;padding:8px 10px;border:1px solid #bfcfc6;max-width:100%}
+input[type=number]{width:125px}button{background:#17614f;color:white;border-color:#17614f;cursor:pointer}button.secondary{background:#fff;color:#164c40}button:disabled{opacity:.5}textarea{width:min(350px,75vw)}
+.table{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #e0e9e4}th{background:#edf3ef;white-space:nowrap}td small{display:block;color:#4b655b}
+.badge{display:inline-block;border-radius:20px;background:#edf3ef;padding:4px 9px;white-space:nowrap}.fail,.suspended{color:#942e20;background:#ffebe5}.active,.pass{color:#165341;background:#dff4e8}
+.result-badge{white-space:normal;font-weight:600}.result-badge.pending{color:#8a3c06;background:#fff0d7}
+#error{white-space:pre-wrap;color:#982820}#notice{color:#165341}dialog{width:min(850px,calc(100vw - 24px));max-height:90vh;overflow:auto;margin:auto}dialog::backdrop{background:#102e2ab0}#detailError{color:#982820}
+.detail-panel{background:#f8fbf9;margin-top:14px}.detail-panel h3{margin:0 0 6px}.gpa-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(340px,100%)}.gpa-fields input{width:100%}.review-flags{display:grid;gap:4px;width:100%}.summary-line{margin:8px 0;color:#2e5849}#detailNotice{color:#165341}[hidden]{display:none!important}@media(max-width:600px){main{padding:12px}header{padding:20px 14px}h1{font-size:1.35rem}section,details{padding:13px}}
+.staff-layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:18px;align-items:start}
+.staff-sidebar{position:sticky;top:16px;min-width:0}
+.staff-sidebar #yearPanel{padding:14px;margin:0 0 12px}
+.staff-sidebar #yearPanel .actions{margin:0;gap:8px}
+.staff-sidebar #yearPanel input{width:100px}
+.staff-nav{display:grid;gap:4px;background:#fff;border:1px solid #dce6df;border-radius:16px;padding:8px}
+.staff-nav button{background:transparent;color:#164c40;text-align:left;border-color:transparent;overflow-wrap:anywhere}
+.staff-nav button:hover{background:#edf4ef}
+.staff-nav button[aria-current="true"]{background:#17614f;color:#fff}
+.staff-nav button:focus-visible{outline:2px solid #267860;outline-offset:2px}
+.staff-content{min-width:0}
+.staff-content section>h2{margin-bottom:14px}
+.staff-content select{min-width:0}
+@media(max-width:760px){
+  .staff-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .staff-sidebar{position:static}
+  .staff-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
-
-  <script>
-    /****************************************************
-     * ✅ CSP-safe Alert/Confirm (Fallback for SweetAlert)
-     ****************************************************/
-    (function(){
-      function stripHtml(html){
-        return String(html || '')
-          .replace(/<br\s*\/?>/gi, '\n')
-          .replace(/<\/p>/gi, '\n')
-          .replace(/<[^>]*>/g, '')
-          .replace(/\n{3,}/g, '\n\n')
-          .trim();
-      }
-
-      window.Swal = window.Swal || {
-        fire: async (opt) => {
-          const title = opt?.title || '';
-          const text = opt?.text || stripHtml(opt?.html || '');
-          if (opt?.showCancelButton) {
-            const ok = confirm(title + (text ? "\n\n" + text : ""));
-            return { isConfirmed: ok };
-          } else {
-            alert(title + (text ? "\n\n" + text : ""));
-            return { isConfirmed: true };
-          }
-        },
-        showLoading: ()=>{},
-        close: ()=>{}
-      };
-
-      // ✅ toast แบบไม่ใช้ Swal (กัน CSP ชัวร์)
-      window.toast = function(icon, title){
-        console.log(`[${icon}] ${title}`);
-      };
-    })();
-  </script>
-
-  <style>
-    :root{
-      --bg1:#fff7ff;
-      --bg2:#f0fbff;
-      --card:#ffffffcc;
-      --text:#111827;
-      --muted:#6b7280;
-      --p1:#ff4fa3;
-      --p2:#7c5cff;
-      --p3:#22c55e;
-      --p4:#f59e0b;
-      --line:#e5e7eb;
-      --shadow: 0 16px 44px rgba(31,41,55,.12);
-      --r: 22px;
-    }
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      font-family:'Kanit',sans-serif;
-      color:var(--text);
-      background:
-        radial-gradient(1200px 700px at 10% 10%, #ffe6f2 0%, transparent 55%),
-        radial-gradient(1200px 700px at 90% 15%, #e6f1ff 0%, transparent 55%),
-        radial-gradient(900px 600px at 60% 95%, #e7fff1 0%, transparent 55%),
-        linear-gradient(180deg, var(--bg1), var(--bg2));
-      min-height:100vh;
-      overflow-x:hidden;
-    }
-    .blob{ position:fixed; pointer-events:none; opacity:.6; }
-    .b1{ width:260px; height:260px; left:-70px; top:120px;
-      background: radial-gradient(circle at 30% 30%, #ff4fa3, transparent 60%),
-                  radial-gradient(circle at 70% 70%, #7c5cff, transparent 60%);
-      border-radius: 60% 40% 60% 40% / 50% 60% 40% 60%;
-      transform: rotate(12deg);
-    }
-    .b2{ width:320px; height:320px; right:-90px; top:200px;
-      background: radial-gradient(circle at 30% 30%, #22c55e, transparent 60%),
-                  radial-gradient(circle at 70% 70%, #f59e0b, transparent 60%);
-      border-radius: 55% 45% 40% 60% / 55% 40% 60% 45%;
-      transform: rotate(-8deg);
-    }
-    .b3{ width:420px; height:420px; left:20%; bottom:-220px;
-      background: radial-gradient(circle at 30% 30%, #60a5fa, transparent 60%),
-                  radial-gradient(circle at 70% 70%, #fb7185, transparent 60%);
-      border-radius: 45% 55% 60% 40% / 50% 45% 55% 50%;
-    }
-
-    .wrap{ max-width:1180px; margin:0 auto; padding:24px 18px 70px; position:relative; }
-    .topbar{
-      display:flex; gap:14px; align-items:center; justify-content:space-between;
-      padding:16px 18px;
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,.7);
-      border-radius: var(--r);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(10px);
-    }
-    .brand{ display:flex; gap:12px; align-items:center; }
-    .logo{
-      width:48px; height:48px; border-radius:16px;
-      background: linear-gradient(135deg, var(--p1), var(--p2));
-      display:grid; place-items:center;
-      color:#fff; font-weight:900;
-      box-shadow: 0 12px 26px rgba(124,92,255,.25);
-    }
-    .title{ line-height:1.1; }
-    .title h1{ margin:0; font-size:18px; font-weight:900; }
-    .title .sub{ font-size:12px; color:var(--muted); }
-
-    .btn{
-      border:0; cursor:pointer;
-      padding:10px 14px;
-      border-radius: 14px;
-      font-weight:800;
-      background: #111827;
-      color:#fff;
-      transition:.15s transform;
-      display:inline-flex; gap:8px; align-items:center;
-    }
-    .btn:active{ transform: translateY(1px); }
-    .btn.soft{ background: #ffffff; color:#111827; border:1px solid var(--line); }
-    .btn.grad{ background: linear-gradient(135deg, var(--p1), var(--p2)); }
-    .btn.warn{ background: linear-gradient(135deg, #fb7185, #f59e0b); }
-
-    .grid{
-      margin-top:18px;
-      display:grid;
-      grid-template-columns: 1.25fr .75fr;
-      gap:18px;
-    }
-    @media (max-width: 980px){
-      .grid{ grid-template-columns:1fr; }
-    }
-
-    .card{
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,.7);
-      border-radius: var(--r);
-      box-shadow: var(--shadow);
-      backdrop-filter: blur(10px);
-      padding:16px;
-    }
-    .card h2{ margin:0 0 10px; font-size:16px; }
-    .muted{ color:var(--muted); font-size:13px; }
-    .small{ font-size:12px; color:var(--muted); }
-
-    .chips{ display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;}
-    .chip{
-      background:#fff; border:1px solid var(--line);
-      border-radius: 16px; padding:12px 12px;
-      display:flex; gap:10px; align-items:flex-start;
-      box-shadow: 0 8px 18px rgba(31,41,55,.06);
-      cursor:pointer;
-      transition: .12s transform, .12s box-shadow;
-      width:100%;
-    }
-    .chip:hover{ transform: translateY(-1px); box-shadow: 0 14px 28px rgba(31,41,55,.10); }
-    .dot{ width:10px; height:10px; border-radius:99px; background:var(--p2); margin-top:6px; }
-    .dot.g{ background:var(--p3); }
-    .dot.o{ background:var(--p4); }
-    .dot.p{ background:var(--p1); }
-
-    .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
-    @media (max-width:560px){ .row{ grid-template-columns:1fr; } }
-    .field label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
-    .field input, .field select{
-      width:100%;
-      padding:11px 12px;
-      border-radius: 14px;
-      border:1px solid var(--line);
-      outline:none;
-      background:#fff;
-      font-family:'Kanit',sans-serif;
-      font-size:14px;
-    }
-    .actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
-
-    .kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px;}
-    @media (max-width:560px){ .kpis{ grid-template-columns:1fr; } }
-    .kpi{
-      background:#fff; border:1px solid var(--line);
-      border-radius: 16px; padding:12px;
-    }
-    .kpi .n{ font-size:20px; font-weight:900; }
-    .kpi .t{ color:var(--muted); font-size:12px; }
-
-    .tableWrap{ overflow:auto; border:1px solid var(--line); border-radius: 16px; background:#fff; }
-    table{ border-collapse:collapse; width:100%; min-width: 860px; }
-    th, td{ padding:10px 10px; border-bottom:1px solid #f3f4f6; font-size:13px; text-align:left; vertical-align:top; }
-    th{ position:sticky; top:0; background:#fafafa; z-index:2; }
-
-    .pill{
-      display:inline-flex; align-items:center; gap:6px;
-      padding:6px 10px; border-radius:999px; font-weight:900; font-size:12px;
-      border:1px solid var(--line);
-      white-space:nowrap;
-    }
-    .pill.ok{ background:#ecfdf5; border-color:#bbf7d0; }
-    .pill.no{ background:#fff1f2; border-color:#fecdd3; }
-
-    .bar{ height:10px; background:#f3f4f6; border-radius:999px; overflow:hidden; }
-    .bar > div{ height:100%; width:0%; background:linear-gradient(90deg, var(--p1), var(--p2)); }
-
-    .hintBox{
-      margin-top:10px;
-      padding:12px;
-      border:1px dashed rgba(124,92,255,.35);
-      border-radius:16px;
-      background: rgba(124,92,255,.06);
-    }
-    .foot{
-      margin-top:14px;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      flex-wrap:wrap;
-      gap:8px;
-    }
-    code.badge{
-      background:#fff;
-      border:1px solid var(--line);
-      padding:6px 10px;
-      border-radius:999px;
-      font-weight:800;
-      font-size:12px;
-    }
-
-    /* admin modal */
-    .modalMask{
-      position:fixed; inset:0; background:rgba(17,24,39,.35);
-      display:none; align-items:center; justify-content:center;
-      padding:18px; z-index:50;
-    }
-    .modal{
-      width:min(520px, 96vw);
-      background:#fff;
-      border-radius:22px;
-      box-shadow: 0 24px 60px rgba(17,24,39,.22);
-      border:1px solid rgba(229,231,235,.9);
-      overflow:hidden;
-    }
-    .modalHead{
-      padding:14px 16px;
-      display:flex; justify-content:space-between; align-items:center;
-      background:linear-gradient(135deg, rgba(255,79,163,.12), rgba(124,92,255,.12));
-    }
-    .modalHead b{font-size:14px;}
-    .modalBody{ padding:14px 16px; }
-    .modalFoot{ padding:14px 16px; display:flex; gap:10px; justify-content:flex-end; border-top:1px solid #f3f4f6; }
-    .xbtn{
-      border:0; background:transparent; cursor:pointer; font-size:18px; line-height:1;
-      padding:6px 10px; border-radius:12px;
-    }
-    .xbtn:hover{ background:#f3f4f6; }
-
-    .adminBadge{
-      display:none;
-      padding:6px 10px; border-radius:999px;
-      border:1px solid #d1fae5; background:#ecfdf5;
-      font-weight:900; font-size:12px;
-      color:#065f46;
-      align-items:center; gap:6px;
-    }
-    .adminBadge.on{ display:inline-flex; }
-
-    /* ✅ NEW: info boxes */
-    .infoGrid{
-      margin-top:12px;
-      display:grid;
-      grid-template-columns: 1fr;
-      gap:10px;
-    }
-    .infoBox{
-      background:#fff;
-      border:1px solid var(--line);
-      border-radius:16px;
-      padding:12px;
-      box-shadow: 0 10px 22px rgba(31,41,55,.06);
-    }
-    .infoBox h3{
-      margin:0 0 6px;
-      font-size:14px;
-      font-weight:900;
-    }
-    .infoBox ol, .infoBox ul{
-      margin: 6px 0 0 18px;
-      padding:0;
-    }
-    .infoBox li{
-      margin: 4px 0;
-      color: var(--text);
-      font-size: 13px;
-    }
-    .noteLine{
-      margin-top:8px;
-      padding:10px 12px;
-      border-radius:14px;
-      border:1px dashed rgba(124,92,255,.35);
-      background: rgba(124,92,255,.06);
-      font-size:12px;
-      color: var(--muted);
-    }
-  </style>
-</head>
-
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+#stats>div{min-width:0}
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+#filters label,#filters input,#filters select{width:100%;min-width:0}
+.report-table table{table-layout:fixed}
+.report-table th,.report-table td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.report-table th:nth-child(1){width:15%}
+.report-table th:nth-child(2){width:21%}
+.report-table th:nth-child(3){width:15%}
+.report-table th:nth-child(9){width:10%}
+.report-table td button{white-space:normal}
+@media(max-width:1200px){
+  #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .responsive-table{overflow:visible}
+  .responsive-table table,.responsive-table tbody{display:block}
+  .responsive-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .responsive-table tbody>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;border:1px solid #dce6df;border-radius:12px;margin-bottom:10px;padding:14px}
+  .responsive-table td{display:block;min-width:0;border:0;padding:0;overflow-wrap:anywhere}
+  .responsive-table td::before{content:attr(data-label);display:block;color:#496459;font-size:.82rem;font-weight:600;margin-bottom:3px}
+  .responsive-table td:first-child{font-weight:600}
+}
+@media(max-width:420px){
+  header{align-items:flex-start;gap:8px}
+  header #logout{flex-shrink:0}
+  #stats{gap:8px}
+  #stats>div{padding:10px}
+  #filters{grid-template-columns:minmax(0,1fr)}
+  .responsive-table tbody>tr{gap:10px;padding:10px}
+  .responsive-table td:last-child{grid-column:1/-1}
+  .responsive-table td:last-child button{margin:2px 0}
+}
+.account-bar{display:flex;align-items:center;gap:10px;min-width:0}
+.account-name{min-width:0;overflow-wrap:anywhere}.account-name strong,.account-name small{display:block}
+.account-name small{color:#c0e3d7}.student-photo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid #a5ccc0}
+#detailPhoto{width:70px;height:70px}
+.year-history{display:grid;gap:12px}.year-record{border:1px solid #dce6df;border-radius:12px;padding:14px;background:#f8fbf9}
+.year-record h3{margin:0 0 10px}.year-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px 12px;margin:0}
+.year-fields div{min-width:0}.year-fields dt{font-size:.85rem;color:#496459}.year-fields dd{margin:2px 0 0;overflow-wrap:anywhere}
+.year-record details{margin:12px 0 0;padding:10px}.history-activities{padding-left:1.3rem}
+@media(max-width:600px){header{flex-wrap:wrap}.account-bar{flex-wrap:wrap}}
+.contract-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;min-width:0;width:100%;margin:0;border:1px solid #dce6df;border-radius:12px;padding:14px}
+.contract-fields legend{font-weight:700}.contract-fields input,.contract-fields select{width:100%;min-width:0}
+</style></head>
 <body>
-  <div class="blob b1"></div>
-  <div class="blob b2"></div>
-  <div class="blob b3"></div>
+<header><div><h1>ระบบทุนการศึกษาต่อเนื่อง</h1><p>กองพัฒนานักศึกษา · มหาวิทยาลัยราชภัฏพระนครศรีอยุธยา</p></div><div class="account-bar"><img id="accountPhoto" class="student-photo" alt="" hidden>
+<div id="accountName" class="account-name" hidden><strong id="signedInName"></strong><small id="signedInRole"></small></div>
+<button id="logout" class="secondary" hidden>ออกจากระบบ</button></div></header>
+<main>
+<p id="error" role="alert"></p><p id="notice" role="status"></p>
+<section id="login" hidden><h2>เข้าสู่ระบบ</h2><form id="loginForm">
+<label>อีเมล<input required type="email" autocomplete="username" name="email"></label>
+<label>รหัสผ่าน<input required name="password" type="password" autocomplete="current-password"></label>
+<button>เข้าสู่ระบบ</button></form></section>
+<div id="workspace" hidden>
+<section id="yearPanel"><div class="actions"><label>ปีการศึกษา<input id="year" type="number" value="2569" min="2500" max="2800" required></label><button id="reload" class="secondary">แสดงข้อมูล</button></div></section>
+<div id="staff" class="staff-layout" hidden>
+<aside id="staffSidebar" class="staff-sidebar">
+<nav id="staffNav" class="staff-nav" aria-label="เมนูจัดการทุน">
+<button type="button" data-panel="contractExportPanel" aria-controls="contractExportPanel">ส่งออกข้อมูลทำสัญญาทุน</button>
+<button type="button" data-panel="reportPanel" aria-controls="reportPanel" aria-current="true">รายชื่อนักศึกษาและรายงาน</button>
+<button type="button" data-panel="rosterPanel" aria-controls="rosterPanel">กำหนดรายชื่อผู้รับทุน</button>
+<button type="button" data-panel="typesPanel" aria-controls="typesPanel">จัดการประเภททุน</button>
+<button type="button" data-panel="rulesPanel" aria-controls="rulesPanel">เกณฑ์กิจกรรมและข้อยกเว้นรายปี</button>
+<button type="button" data-panel="importPanel" aria-controls="importPanel">นำเข้ากิจกรรมเป็นกลุ่ม</button>
+</nav></aside>
+<div class="staff-content">
+<section id="rosterPanel" hidden><h2>กำหนดรายชื่อผู้รับทุน</h2>
+<form id="assign"><label>ประเภททุน<select name="kind" required></select></label>
+<label>รหัสนักศึกษา (คั่นด้วยบรรทัดใหม่หรือจุลภาค)<textarea required name="codes" rows="3"></textarea></label>
+<button>เพิ่มรายชื่อ</button></form>
+<div id="assignResult" role="status" hidden><p id="assignSummary"></p>
+<p id="assignMissing" style="overflow-wrap:anywhere" hidden></p></div>
+<label>ค้นหารายชื่อทุนเพื่อแก้ไขหรือลบ<input id="rosterSearch" type="search" placeholder="กรอกรหัสหรือชื่อ–สกุล"></label>
+<p id="rosterCount" class="summary-line"></p>
+<div class="table responsive-table roster-table"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">นักศึกษา</th><th scope="col" role="columnheader">ประเภททุน</th><th scope="col" role="columnheader">จัดการรายชื่อ</th></tr></thead><tbody role="rowgroup" id="rosterRows"></tbody></table></div>
+</section>
+<section id="typesPanel" hidden><h2>จัดการประเภททุน</h2>
+<label>เลือกประเภททุน<select id="editScholarshipType"></select></label>
+<form id="scholarshipType">
+<label>รหัสประเภททุน<input name="code" required pattern="[a-z][a-z0-9_]{1,39}" maxlength="40" placeholder="smart_idol"></label>
+<label>ชื่อประเภททุน<input name="name" required maxlength="180"></label>
+<label>GPAX ขั้นต่ำ<input name="min_gpax" type="number" min="0" max="4" step=".01"></label>
+<label style="width:100%">เงื่อนไขเพิ่มเติมสำหรับสัญญาทุน<textarea name="conditions" maxlength="4000" rows="4"></textarea></label>
+<div class="table" style="width:100%"><table><thead><tr><th>ชั้นปี</th><th>ชั่วโมงในช่วงประเมิน</th><th>หรือชั่วโมงสะสม</th><th>ช่วงประเมิน</th></tr></thead><tbody id="typeThresholds"></tbody></table></div>
+<p style="width:100%">เว้น GPAX หรือชั่วโมงทั้งสองช่องของชั้นปีนั้นได้หากไม่ใช้เกณฑ์ด้านนั้น เกณฑ์หลักมีผลกับทุกปีที่ไม่ได้ตั้งข้อยกเว้นไว้ เงื่อนไขเพิ่มเติมจะแสดงในข้อมูลทำสัญญาและ Excel</p>
+<button>บันทึกประเภททุน</button>
+</form></section>
+<section id="rulesPanel" hidden><h2>เกณฑ์กิจกรรมและข้อยกเว้นรายปี</h2>
+<p id="standardRule"></p>
+<form id="rules">
+<label>ประเภททุน<select name="kind" required></select></label><label>ชั้นปี<select name="level" required><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label>การประเมิน<select name="mode"><option value="standard">ใช้เกณฑ์ปกติ</option><option value="reduce">กำหนดชั่วโมงเฉพาะปีนี้ (ใช้ยอดช่วงประเมิน)</option><option value="waive">ยกเว้นกิจกรรม</option></select></label>
+<label id="policyHours" hidden>ชั่วโมงที่กำหนด<input type="number" min="0" max="99999" step=".01" name="hours"></label><label>GPAX เฉพาะปีนี้<input name="gpax" type="number" min="0" max="4" step=".01" placeholder="ใช้เกณฑ์หลัก"></label>
+<label class="check"><input name="waive_gpax" type="checkbox">ยกเว้น GPAX</label>
+<label>เหตุผลหรือเงื่อนไขเพิ่มเติม<input name="note" maxlength="1000"></label>
+<button>บันทึกเกณฑ์</button></form><p id="ruleInfo"></p></section>
+<section id="importPanel" hidden><h2>นำเข้ากิจกรรมเป็นกลุ่ม</h2>
+<p>เลือกปีการศึกษา แล้วอัปโหลด CSV หนึ่งแถวต่อกิจกรรมต่อคน ใช้วันที่ ค.ศ. รูปแบบ YYYY-MM-DD และระบุภาคเรียน 1 หรือ 2</p>
+<form id="importActivities"><label>ไฟล์กิจกรรม CSV<input name="file" type="file" accept=".csv,text/csv" required></label>
+<button>นำเข้ากิจกรรม</button><a download href="activity_import_template.csv">ดาวน์โหลดแบบฟอร์มตัวอย่าง CSV</a></form>
+</section>
+<section id="contractExportPanel" hidden>
+<h2>ส่งออกข้อมูลทำสัญญาทุน</h2>
+<p>ดาวน์โหลดข้อมูลที่นักศึกษาส่งสำหรับปีการศึกษาที่เลือก ไฟล์มีเลขบัตรประชาชนและที่อยู่ตามทะเบียนบ้าน</p>
+<button type="button" id="exportContract">ดาวน์โหลด Excel (.xlsx)</button>
+<p id="contractExportStatus" role="status"></p></section>
+<section id="reportPanel">
+<h2>รายชื่อนักศึกษาและรายงาน</h2>
+<div class="stats" id="stats"></div>
+<div class="filters" id="filters"></div>
+<div class="actions"><button class="secondary" id="export">ดาวน์โหลดรายงาน CSV</button><span id="count"></span></div>
+<div class="table responsive-table report-table"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">รหัส / ชื่อ–สกุล</th><th scope="col" role="columnheader">ชั้นปี / สาขาวิชา / คณะ</th><th scope="col" role="columnheader">ทุนที่ได้รับ</th><th scope="col" role="columnheader">ผลการเรียน</th><th scope="col" role="columnheader">กิจกรรม</th><th scope="col" role="columnheader">สถานะทุน</th><th scope="col" role="columnheader">สถานะการศึกษา</th><th scope="col" role="columnheader">ทุนปีถัดไป</th><th scope="col" role="columnheader">ข้อมูลรายบุคคล</th></tr></thead><tbody role="rowgroup" id="rows"></tbody></table></div>
+<div class="actions"><button id="prev" class="secondary">ก่อนหน้า</button><span id="page"></span><button id="next" class="secondary">ถัดไป</button></div>
+</section>
+</div></div>
+<div id="student" class="staff-layout" hidden>
+<aside id="studentSidebar" class="staff-sidebar"><nav id="studentNav" class="staff-nav" aria-label="เมนูนักศึกษา">
+<button type="button" data-panel="contractPanel" aria-controls="contractPanel" aria-current="true">ข้อมูลทำสัญญาทุน</button>
+<button type="button" data-panel="guardianPanel" aria-controls="guardianPanel">กรอกข้อมูลผู้ปกครอง</button>
+<button type="button" data-panel="historyPanel" aria-controls="historyPanel">ข้อมูลการรับทุนการศึกษา</button>
+</nav></aside>
+<div class="staff-content"><section id="guardianPanel" hidden>
+<h2>กรอกข้อมูลผู้ปกครอง</h2><p id="guardianLock" role="status" hidden></p>
+<form id="guardian" hidden>
+<label>ชื่อ–สกุลผู้ปกครองผู้ลงนาม<input name="name" maxlength="160" required></label>
+<label>ความเกี่ยวข้อง<select name="relationship" required><option value="">เลือกความเกี่ยวข้อง</option><option value="father">บิดา</option><option value="mother">มารดา</option><option value="relative">ญาติผู้ปกครอง</option></select></label>
+<div id="relative" hidden><label>ระบุความเกี่ยวข้อง<input name="kinship" maxlength="100"></label>
+<label class="check"><input type="checkbox" name="parents_unavailable">ยืนยันว่าทั้งบิดาและมารดาไม่ได้ส่งเสียเลี้ยงดู</label></div>
+<button>บันทึกชื่อผู้ปกครอง</button></form>
+<p id="guardianContractStatus" role="status"></p><p id="guardianLegacyAddress" hidden></p>
+<form id="guardianContractForm" hidden><fieldset id="guardianContractFields" class="contract-fields"><legend>ข้อมูลผู้ปกครองผู้ลงนามและที่อยู่ตามทะเบียนบ้าน</legend>
+<label>เลขบัตรประชาชน<input name="guardian_id_number" inputmode="numeric" maxlength="13" pattern="[0-9]{13}" required></label>
+<label>บ้านเลขที่<input name="guardian_house_no" maxlength="120" required></label>
+<label>หมู่ (ถ้ามี)<input name="guardian_village_no" maxlength="30"></label>
+<label>จังหวัด<select name="guardian_province" required><option value="">เลือกจังหวัด</option></select></label>
+<label>อำเภอ / เขต<select name="guardian_district" required><option value="">เลือกอำเภอ / เขต</option></select></label>
+<label>ตำบล / แขวง<select name="guardian_subdistrict" required><option value="">เลือกตำบล / แขวง</option></select></label>
+</fieldset>
+<fieldset id="guardianContactFields" class="contract-fields"><legend>วันเกิดและการติดต่อผู้ปกครอง</legend>
+<label>วันเดือนปีเกิด<input name="guardian_birth_date" type="date" min="1900-01-01" required></label>
+<div>อายุ <output id="guardianAge">—</output></div>
+<label>เบอร์โทรศัพท์<input name="guardian_phone" type="tel" autocomplete="tel" maxlength="25" required></label>
+</fieldset>
+<button id="saveGuardianContract">บันทึกข้อมูลผู้ปกครอง</button></form></section>
+<section id="contractPanel">
+<h2>ข้อมูลทำสัญญาทุน</h2><p id="contractStatus" role="status"></p><p id="contractConditions" style="white-space:pre-wrap" hidden></p><p id="studentLegacyAddress" hidden></p>
+<form id="contractForm" hidden>
+<fieldset id="studentContractFields" class="contract-fields"><legend>ข้อมูลนักศึกษาและที่อยู่ตามทะเบียนบ้าน</legend>
+<label>เลขบัตรประชาชน<input name="student_id_number" inputmode="numeric" maxlength="13" pattern="[0-9]{13}" required></label>
+<label>วันออกบัตร<input name="student_card_issue_date" type="date" min="1900-01-01" required></label>
+<label>วันบัตรหมดอายุ<input name="student_card_expiry_date" type="date" required></label>
+<label>เบอร์โทรศัพท์<input name="student_phone" type="tel" autocomplete="tel" maxlength="25" required></label>
+<label>วันเดือนปีเกิด<input name="student_birth_date" type="date" min="1900-01-01" required></label>
+<div>อายุ <output id="contractAge">—</output></div>
+<label>บ้านเลขที่<input name="student_house_no" maxlength="120" required></label>
+<label>หมู่ (ถ้ามี)<input name="student_village_no" maxlength="30"></label>
+<label>จังหวัด<select name="student_province" required><option value="">เลือกจังหวัด</option></select></label>
+<label>อำเภอ / เขต<select name="student_district" required><option value="">เลือกอำเภอ / เขต</option></select></label>
+<label>ตำบล / แขวง<select name="student_subdistrict" required><option value="">เลือกตำบล / แขวง</option></select></label>
+</fieldset>
 
-  <div class="wrap">
-    <div class="topbar">
-      <div class="brand">
-        <div class="logo">🏠</div>
-        <div class="title">
-          <h1>ระบบจองหอพักนักศึกษา 2569</h1>
-          <div class="sub">เฉพาะนักศึกษาหญิงเท่านั้น</div>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; align-items:center">
-        <span id="adminBadge" class="adminBadge">🔒 Admin</span>
-        <button class="btn soft" onclick="refreshAll()">🔄 รีเฟรช</button>
-        <button class="btn" onclick="openAdminGate('report')">🧰 เมนูหลังบ้าน</button>
-      </div>
-    </div>
-
-    <div class="grid">
-      <!-- LEFT -->
-      <div class="card">
-        <h2>📌 ประเภทห้องพัก (เลือกเพื่อจอง)</h2>
-        <div class="muted">
-          ห้องน้ำรวม • ค่าน้ำ 300 บาท/คน/เทอม • ค่าไฟ หน่วยละ 7 บาท
-        </div>
-
-        <div class="hintBox">
-          <div style="font-weight:900">✨ สิ่งอำนวยความสะดวก (สรุป)</div>
-          <div class="small">
-            ภายในห้อง: เตียง+ที่นอน 3.5 ฟุต, พัดลมโคจร, ตู้เสื้อผ้า, โต๊ะ+เก้าอี้ (แอร์บางประเภท)<br>
-            ส่วนกลาง: เครื่องซักผ้าหยอดเหรียญ, ห้องทีวี, CCTV, รปภ.24ชม., คีย์การ์ด, ทำความสะอาด, อุปกรณ์ออกกำลังกายกลางแจ้ง
-          </div>
-        </div>
-
-        <!-- ✅ NEW: Additional info for students -->
-        <div class="infoGrid">
-          <div class="infoBox">
-            <h3>🧺 สิ่งของใช้ส่วนตัวที่นักศึกษาต้องเตรียมมา</h3>
-            <ol>
-              <li>ผ้าปูที่นอน 3.50 ฟุต</li>
-              <li>หมอน</li>
-              <li>ปลอกหมอน</li>
-              <li>ผ้าห่ม</li>
-              <li>ผ้าม่าน</li>
-              <li>ของใช้ส่วนตัวที่จำเป็น</li>
-            </ol>
-          </div>
-
-          <div class="infoBox">
-            <h3>🔌 เครื่องใช้ไฟฟ้าที่อนุญาตให้นำมาใช้ในหอพัก</h3>
-            <ol>
-              <li>เตารีด</li>
-              <li>พัดลม</li>
-              <li>หม้อหุงข้าว</li>
-              <li>กระติกน้ำร้อน</li>
-              <li>ตู้เย็นขนาดไม่เกิน 5 คิว (ห้องละไม่เกิน 1 ตู้)</li>
-              <li>โทรทัศน์ (ห้องละไม่เกิน 1 เครื่อง)</li>
-            </ol>
-            <div class="noteLine">
-              หมายเหตุ: การใช้งานเครื่องใช้ไฟฟ้าต้องเป็นไปตามกฎระเบียบของหอพัก และใช้งานอย่างประหยัดพลังงาน
-            </div>
-          </div>
-
-          <div class="infoBox">
-            <h3>✅ คุณสมบัติของผู้เข้าพักในหอพัก</h3>
-            <ol>
-              <li>นักศึกษาหญิงชั้นปีที่ 1 ที่มีความประสงค์เข้าพักหอพักนักศึกษา</li>
-              <li>
-                นักศึกษาหญิงชั้นปีที่ 2 – 5 จะต้องมีคุณสมบัติดังนี้
-                <ol style="margin-top:6px">
-                  <li>เป็นนักศึกษาที่เคยพักอาศัยอยู่ภายในหอพักตั้งแต่ชั้นปีที่ 1</li>
-                  <li>มีความประพฤติดี เรียบร้อย</li>
-                  <li>ไม่เป็นผู้กระทำผิดกฎ ระเบียบของหอพัก</li>
-                </ol>
-              </li>
-              <li>คณะกรรมการหอพักพิจารณาเห็นสมควรให้เข้าพัก</li>
-            </ol>
-          </div>
-        </div>
-
-        <div id="roomList" class="chips"></div>
-
-        <hr style="border:none; border-top:1px solid rgba(229,231,235,.7); margin:14px 0;">
-
-        <h2>📝 แบบฟอร์มจองห้องพัก (ออนไลน์)</h2>
-        <div class="row">
-          <div class="field">
-            <label for="fullName">ชื่อ - สกุลผู้จอง (นักศึกษา)</label>
-            <input id="fullName" type="text" placeholder="เช่น นางสาวสมหญิง ใจดี" autocomplete="name">
-          </div>
-
-          <div class="field">
-            <label for="phone">เบอร์โทรศัพท์</label>
-            <input id="phone" type="tel" placeholder="เช่น 08xxxxxxxx" autocomplete="tel">
-          </div>
-
-          <div class="field">
-            <label for="major">สาขาวิชา</label>
-            <input id="major" type="text" placeholder="เช่น นิเทศศาสตร์ดิจิทัล">
-          </div>
-
-          <div class="field">
-            <label for="faculty">คณะ</label>
-            <select id="faculty">
-              <option value="">-- เลือกคณะ --</option>
-              <option>ครุศาสตร์</option>
-              <option>มนุษยศาสตร์และสังคมศาสตร์</option>
-              <option>วิทยาศาสตร์และเทคโนโลยี</option>
-              <option>วิทยาการจัดการ</option>
-            </select>
-          </div>
-
-          <div class="field" style="grid-column:1/-1">
-            <label for="roomTypeId">ประเภทห้องพักที่ต้องการจอง</label>
-            <select id="roomTypeId"></select>
-            <div class="small" id="roomHint" style="margin-top:6px;"></div>
-          </div>
-        </div>
-
-        <div class="actions">
-          <button class="btn grad" onclick="submitReservation()">✅ ยืนยันการจอง</button>
-          <button class="btn soft" onclick="clearForm()">🧹 ล้างฟอร์ม</button>
-        </div>
-
-        <div class="foot">
-          <div class="small">เชื่อมต่อ API แล้ว</div>
-          <code class="badge" id="apiBadge">API: -</code>
-        </div>
-
-        <!-- PDPA list shown to students -->
-        <div class="card" style="margin-top:14px; background:#ffffffcc;">
-          <h2 style="margin:0 0 6px;">👥 รายชื่อผู้จอง (แสดงผู้จองทั้งหมด)</h2>
-          <div class="muted">แสดง ชื่อ - สกุล สาขาวิชา/คณะ ของผู้จอง พร้อมทั้งประเภทห้องที่จอง</div>
-
-          <div class="tableWrap" style="margin-top:10px;">
-            <table style="min-width:820px">
-              <thead>
-                <tr>
-                  <th>เวลา</th>
-                  <th>ชื่อ-สกุล (ปกปิด)</th>
-                  <th>คณะ</th>
-                  <th>สาขา</th>
-                  <th>ประเภทห้อง</th>
-                  <th>ราคา/เทอม</th>
-                  <th>สถานะ</th>
-                </tr>
-              </thead>
-              <tbody id="publicListBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- RIGHT -->
-      <div class="card">
-        <h2>📊 Dashboard</h2>
-        <div class="kpis">
-          <div class="kpi">
-            <div class="n" id="kCap">0</div>
-            <div class="t">จำนวนที่รับได้ทั้งหมด (คน)</div>
-          </div>
-          <div class="kpi">
-            <div class="n" id="kBooked">0</div>
-            <div class="t">จำนวนผู้จองทั้งหมด (คน)</div>
-          </div>
-          <div class="kpi">
-            <div class="n" id="kRemain">0</div>
-            <div class="t">คงเหลือ (คน)</div>
-          </div>
-        </div>
-
-        <div id="dashCards" style="margin-top:12px; display:grid; gap:10px;"></div>
-
-        <div class="actions" style="margin-top:14px;">
-          <button class="btn soft" onclick="openAdminGate('test')">🧪 ทดสอบเชื่อมต่อ API</button>
-          <button class="btn soft" onclick="openAdminGate('excel')">📥 ส่งออกเป็น Excel</button>
-          <button class="btn" onclick="openAdminGate('report')">📋 รายงาน (หลังบ้าน)</button>
-        </div>
-
-        <div class="muted" style="margin-top:10px;">
-          หมายเหตุ: เมนูหลังบ้านจะให้ใช้งานหลังผ่านการยืนยันตัวตนผู้ดูแลระบบ
-        </div>
-      </div>
-    </div>
-
-    <!-- ADMIN REPORT (hidden until admin) -->
-    <div id="reportCard" class="card" style="margin-top:18px; display:none;">
-      <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center;">
-        <div>
-          <h2 style="margin:0;">📋 รายงานรายชื่อผู้จองทั้งหมด (หลังบ้าน)</h2>
-          <div class="muted">รายการทั้งหมดในระบบ (BOOKED / CANCELLED)</div>
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn soft" onclick="hideReport()">✖ ปิดรายงาน</button>
-          <button class="btn" onclick="openExcel()">📥 ส่งออก Excel</button>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
-        <input id="q" type="text" placeholder="ค้นหา: ชื่อ / คณะ / สาขา / ประเภทห้อง / รหัสการจอง"
-               style="flex:1; min-width:240px; padding:11px 12px; border-radius:14px; border:1px solid var(--line); font-family:'Kanit',sans-serif;">
-        <button class="btn soft" onclick="renderReport()">🔎 ค้นหา</button>
-        <button class="btn soft" onclick="document.getElementById('q').value=''; renderReport();">🧼 ล้างค้นหา</button>
-      </div>
-
-      <div class="tableWrap" style="margin-top:12px;">
-        <table>
-          <thead>
-            <tr>
-              <th>CreatedAt</th>
-              <th>ResvID</th>
-              <th>ชื่อ-สกุล</th>
-              <th>สาขา</th>
-              <th>คณะ</th>
-              <th>โทร</th>
-              <th>ประเภท</th>
-              <th>ราคา/เทอม</th>
-              <th>สถานะ</th>
-            </tr>
-          </thead>
-          <tbody id="reportBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Admin Modal -->
-  <div id="adminMask" class="modalMask" onclick="maskClose(event)">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminTitle" onclick="event.stopPropagation()">
-      <div class="modalHead">
-        <b id="adminTitle">ยืนยันตัวตนผู้ดูแลระบบ</b>
-        <button class="xbtn" onclick="closeAdminModal()">✕</button>
-      </div>
-      <div class="modalBody">
-        <div class="muted" style="margin-bottom:10px;">กรุณากรอกข้อมูลเพื่อเข้าสู่เมนูหลังบ้าน</div>
-        <div class="row" style="margin-top:0">
-          <div class="field">
-            <label for="adminUser">ชื่อผู้ใช้</label>
-            <input id="adminUser" type="text" placeholder="Username" autocomplete="username">
-          </div>
-          <div class="field">
-            <label for="adminPass">รหัสผ่าน</label>
-            <input id="adminPass" type="password" placeholder="Password" autocomplete="current-password">
-          </div>
-        </div>
-        <div class="small" style="margin-top:10px;">* ข้อมูลสำหรับผู้ดูแลระบบเท่านั้น</div>
-      </div>
-      <div class="modalFoot">
-        <button class="btn soft" onclick="closeAdminModal()">ยกเลิก</button>
-        <button class="btn grad" onclick="adminLogin()">เข้าสู่ระบบ</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    /**********************
-     *  ✅ ตั้งค่า API
-     **********************/
-    const API_URL = "https://script.google.com/macros/s/AKfycbx27u8fgUh4hIby9_OzOmRJbn3fTUILLy9FMnB5We1qga17XMcimCIDdTpJiYDX5UiA5g/exec";
-
-    // ✅ เก็บในโค้ด (ตามที่ขอ: ไม่แสดงให้ผู้ใช้ทราบใน UI)
-    const __ADMIN_USER = "sam";
-    const __ADMIN_PASS = "1900";
-
-    const state = {
-      roomTypes: [],
-      dashboard: null,
-      reservations: [],
-      isAdmin: false,
-      pendingAdminAction: null
+<button>บันทึกข้อมูลทำสัญญาทุน</button></form></section>
+<section id="historyPanel" hidden><h2>ข้อมูลการรับทุนการศึกษา</h2>
+<div class="year-record"><h3>ข้อมูลนักศึกษาและสถานะทุน <span id="studentInfoYear"></span></h3><div id="studentInfo"></div></div>
+<p id="historySummary" class="summary-line"></p><div id="historyYears" class="year-history"></div></section>
+</div></div>
+</div>
+</main>
+<dialog id="detail"><div class="actions"><button type="button" class="secondary" id="close">ปิด</button></div><h2 id="detailName"></h2><div id="detailInfo"></div><p id="detailError" role="alert"></p>
+<p id="detailNotice" role="status"></p>
+<section class="detail-panel"><h3>รูปนักศึกษา</h3><img id="detailPhoto" class="student-photo" alt="รูปนักศึกษา" hidden>
+<form id="photoForm"><label>เลือกรูปนักศึกษา<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<button>บันทึกรูป</button><button id="removePhoto" type="button" class="secondary" hidden>นำรูปออก</button></form></section>
+<div id="edit">
+<section class="detail-panel"><h3>ผู้ปกครองผู้ลงนาม</h3><p id="guardianReview"></p>
+<button id="confirmGuardian" type="button" hidden>ยืนยันชื่อผู้ปกครอง</button></section>
+<section class="detail-panel"><h3>สถานะการศึกษาและทุน</h3><form id="study">
+<label>ประเภททุน<select name="kind" required></select></label>
+<div>ชั้นปีในปีการศึกษานี้ <output id="computedLevel">—</output></div>
+<label>สถานะการศึกษา<select name="status" required></select></label>
+<label id="reasonField" hidden>เหตุผล<input name="reason" maxlength="500"></label><button>บันทึกสถานะการศึกษา</button></form></section>
+<section class="detail-panel"><h3>ผลการเรียน</h3><form id="record">
+<div class="gpa-fields">
+<label>GPA ภาคเรียนที่ 1<input name="gpa1" type="number" min="0" max="4" step=".01"></label>
+<label>GPA ภาคเรียนที่ 2<input name="gpa2" type="number" min="0" max="4" step=".01"></label></div>
+<div class="summary-line"><strong>GPAX</strong> <output id="gpaxPreview" aria-live="polite">—</output><br><strong>ผลตรวจสอบ</strong> <output id="gradePreview" aria-live="polite">รอผลการเรียน</output></div>
+<div class="review-flags">
+<label class="check"><input name="grade_incomplete" type="checkbox">ผลการเรียนยังออกไม่ครบ</label>
+<label class="check"><input name="grade_wait_i" type="checkbox">รอแก้ I</label>
+<label class="check"><input name="grade_wait_submit" type="checkbox">รอส่งผลการเรียน</label>
+<label id="gradeDue" hidden>วันที่คาดว่าจะส่งผลการเรียน<input name="grade_due" type="date"></label>
+</div><button>บันทึกผลการเรียน</button></form></section>
+<section class="detail-panel"><h3>ผลการเข้าร่วมกิจกรรม</h3><p id="activitySummary" class="summary-line"></p>
+<form id="activity">
+<label>รหัสนักศึกษา<input name="code" readonly></label>
+<label>ชื่อกิจกรรม<input name="title" required maxlength="200"></label><label>วันที่<input name="date" type="date" required></label>
+<label>ภาคเรียน<select name="semester" required><option value="">เลือกภาคเรียน</option><option>1</option><option>2</option></select></label>
+<label>จำนวนชั่วโมง<input name="hours" type="number" min="0" max="99999" step=".01" required></label><button>บันทึกกิจกรรม</button></form>
+<div id="entries"></div>
+<form id="finalize"><label class="check"><input name="final" type="checkbox"><span id="finalizeLabel">ยืนยันยอดกิจกรรมครบทั้งปี</span></label><button>บันทึกผลกิจกรรม</button></form>
+</section></div></dialog>
+<script>
+'use strict';
+const projectUrl = 'https://uykuqjclrurlncdsfyst.supabase.co';
+const publicKey = 'sb_publishable_oOEQwdiNQr9lwdan7et1sQ_FmHpa9ps';
+const $ = id => document.getElementById(id);
+let typeRecords=[];
+const kinds=Object.create(null);
+const states={active:'รับทุน',suspended:'ระงับทุน',revoked:'เพิกถอนทุน',pending:'รอประเมิน',unassigned:'ยังไม่ได้กำหนดทุน'};
+const studyStates={active:'กำลังศึกษา',dismissed:'คัดออก',removed:'ให้ออก',student_resigned:'ลาออกจากการเป็นนักศึกษา',scholarship_resigned:'ลาออกจากทุน'};
+const outcomes={pass:'ผ่าน',fail:'ไม่ผ่าน',pending:'รอสรุป'};
+const gradeOutcomes={...outcomes,pending:'รอผลการเรียน'};
+const nextStates={...states,active:'รับทุนการศึกษาปีการศึกษาถัดไป',completed:'ครบปีการศึกษา'};
+function displayNextStatus(row){
+  return row.kind&&row.status==='active'&&Number(row.award_level??row.year_level)===4?'completed':row.next_status;
+}
+function nextStatusLabel(row,year){
+  const status=displayNextStatus(row);
+  return status==='completed'?'ครบปีการศึกษาในปีการศึกษา '+year:nextStates[status];
+}
+const kin = {father:'บิดา',mother:'มารดา',relative:'ญาติผู้ปกครอง'};
+let db,role,records=[],visible=[],schoolYear=2569,selected,policyRecords=[],page=0,request=0;
+const perPage=40;
+function node(tag,value,cls) {
+  const el=document.createElement(tag);
+  if(value!=null) el.textContent=value;
+  if(cls) el.className=cls;
+  return el;
+}
+function options(select,values,placeholder) {
+  const old=select.value;
+  select.replaceChildren();
+  if(placeholder) select.add(new Option(placeholder,''));
+  for(const [value,label] of Object.entries(values)) select.add(new Option(label,value));
+  if([...select.options].some(option=>option.value===old)) select.value=old;
+}
+const payload=form=>Object.fromEntries(new FormData(form));
+async function api(op,data={},year=schoolYear) {
+  const response=await db.rpc('aru_scholarship_api',{op,y:year,data});
+  if(response.error) throw Error(response.error.message);
+  return response.data;
+}
+function run(action,button) {
+  const message=$('detail').open?$('detailError'):$('error');
+  message.textContent='';
+  if(button) button.disabled=true;
+  return Promise.resolve().then(action).catch(error=>{message.textContent=error.message;})
+    .finally(()=>{if(button) button.disabled=false;});
+}
+function bind(id,action) {
+  const form=$(id);
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    run(()=>action(payload(form),form),event.submitter);
+  });
+}
+function describe(row,includeGuardian=true) {
+  const reasons=[row.suspended_gpa?'เกรดเฉลี่ยต่ำกว่าเกณฑ์':'',row.suspended_hours?'ชั่วโมงกิจกรรมต่ำกว่าเกณฑ์':''].filter(Boolean).join(' และ ');
+  return [
+    row.student_code+' · '+row.full_name,
+    'ชั้นปี '+(row.year_level??'—')+' · '+row.major+' · '+row.faculty,
+    (kinds[row.kind]||'ยังไม่ได้กำหนดทุน')+' · '+states[row.status],
+    row.status==='suspended'?'ผลการประเมินปี '+(schoolYear-1)+' · '+reasons:'',
+    'สถานะการศึกษา '+studyStates[row.study_status]+(row.study_reason?' · '+row.study_reason:''),
+    displayNextStatus(row)==='completed'?nextStatusLabel(row,schoolYear):
+      row.next_status?'ผลประเมินปี '+(schoolYear+1)+' · '+nextStatusLabel(row,schoolYear):'',
+    includeGuardian&&row.guardian_name?'ผู้ปกครองผู้ลงนาม '+row.guardian_name+' ('+(row.kinship||kin[row.relationship])+')':'',
+    row.annual_gpa!=null?'GPAX ประจำปี '+Number(row.annual_gpa).toFixed(2):'',
+    row.total_hours!=null?'กิจกรรม '+row.activity_count+' รายการ · '+row.total_hours+' ชั่วโมง · '+outcomes[row.hours_result]:''
+  ].filter(Boolean).map(value=>node('p',value));
+}
+const filterSpec={
+  kind:['ประเภททุน',kinds],year_level:['ชั้นปี'],major:['สาขาวิชา'],faculty:['คณะ'],
+  gpa_result:['ผลการเรียน',gradeOutcomes],hours_result:['ผลการทำกิจกรรม',outcomes],status:['สถานะทุน',states],study_status:['สถานะการศึกษา',studyStates],next_status:['ทุนปีถัดไป',nextStates]
+};
+const search=node('input');search.placeholder='ค้นหาชื่อหรือรหัสนักศึกษา';search.setAttribute('aria-label',search.placeholder);
+$('filters').append(search);
+for(const [key,[label]] of Object.entries(filterSpec)){
+  const wrapper=node('label',label),select=node('select');
+  select.id='filter_'+key;wrapper.append(select);$('filters').append(wrapper);
+}
+$('filters').addEventListener('input',()=>{page=0;renderTable();});
+function resultBadge(status,labels){
+  if(!Object.hasOwn(labels,status)) return node('span','—');
+  return node('span',labels[status],'badge result-badge '+status);
+}
+function resultCell(value,status,labels){
+  const cell=node('td');
+  if(value!=null) cell.append(node('div',value));
+  cell.append(resultBadge(status,labels));
+  return cell;
+}
+function labelTableRow(row, bodyId){
+  const headers=$(bodyId).closest('table').tHead.rows[0].cells;
+  row.setAttribute('role','row');
+  Array.from(row.cells).forEach((cell,index)=>{
+    cell.dataset.label=headers[index].textContent;
+    cell.setAttribute('role','cell');
+  });
+  return row;
+}
+function renderTable() {
+  const term=search.value.trim().toLowerCase();
+  visible=records.filter(row=>(row.student_code+' '+row.full_name).toLowerCase().includes(term)&&
+    Object.keys(filterSpec).every(key=>!$('filter_'+key).value||$('filter_'+key).value===(key==='next_status'?displayNextStatus(row):row[key])));
+  const pages=Math.max(1,Math.ceil(visible.length/perPage));
+  page=Math.min(page,pages-1);
+  $('count').textContent='พบ '+visible.length+' รายการ';
+  $('page').textContent='หน้า '+(page+1)+' / '+pages;
+  $('prev').disabled=page===0;$('next').disabled=page+1>=pages;
+  $('rows').replaceChildren(...visible.slice(page*perPage,(page+1)*perPage).map(row=>{
+    const tr=node('tr'),person=node('td',row.student_code),faculty=node('td',row.faculty);
+    person.append(node('small',row.full_name));faculty.append(node('small','ชั้นปี '+(row.year_level??'—')+' · '+row.major));
+    const status=node('td');status.append(node('span',states[row.status],'badge '+row.status));
+    const action=node('td'),button=node('button','เปิดข้อมูล','secondary');
+    button.onclick=()=>run(()=>openDetail(row.id),button);action.append(button);
+    tr.append(person,faculty,node('td',kinds[row.kind]||'—'),
+      resultCell(row.annual_gpa==null?null:Number(row.annual_gpa).toFixed(2),row.gpa_result,gradeOutcomes),
+      resultCell(row.total_hours==null?null:row.total_hours+' ชม.',row.hours_result,outcomes),
+      status,node('td',studyStates[row.study_status]),node('td',nextStatusLabel(row,schoolYear)||'—'),action);
+    return labelTableRow(tr,'rows');
+  }));
+}
+function rosterYear(){
+  if(Number($('year').value)!==schoolYear) throw Error('กดแสดงข้อมูลสำหรับปีการศึกษาที่เลือกก่อนจัดการรายชื่อ');
+  return schoolYear;
+}
+function renderRoster(){
+  const term=$('rosterSearch').value.trim().toLowerCase();
+  const matches=records.filter(row=>row.kind&&(row.student_code+' '+row.full_name).toLowerCase().includes(term));
+  $('rosterCount').textContent='ปี '+schoolYear+' · พบ '+matches.length+' รายชื่อ'+
+    (matches.length>25?' · แสดง 25 รายการแรก ค้นหาด้วยชื่อหรือรหัสเพื่อดูรายการอื่น':'');
+  $('rosterRows').replaceChildren(...matches.slice(0,25).map(row=>{
+    const tr=node('tr'),person=node('td',row.student_code),kind=node('td'),actions=node('td');
+    person.append(node('small',row.full_name));
+    const select=node('select');
+    options(select,kinds);select.value=row.kind;
+    select.setAttribute('aria-label','ประเภททุนของ '+row.full_name);
+    const save=node('button','บันทึกประเภททุน','secondary'),remove=node('button','ลบรายชื่อ','secondary');
+    save.disabled=select.disabled=!row.has_award&&row.status!=='active';
+    save.onclick=()=>run(async()=>{
+      const year=rosterYear();
+      await api('roster_edit',{student_id:row.id,kind:select.value},year);await refresh();
+      $('notice').textContent='แก้ไขประเภททุนของ '+row.full_name+' ปี '+year+' แล้ว';
+    },save);
+    remove.onclick=()=>run(async()=>{
+      const year=rosterYear();
+      if(!confirm('นำ '+row.full_name+' ออกจากรายชื่อทุนปี '+year+'? ประวัติจะถูกเก็บไว้')) return;
+      await api('roster_remove',{student_id:row.id},year);await refresh();
+      $('notice').textContent='นำ '+row.full_name+' ออกจากรายชื่อทุนปี '+year+' แล้ว';
+    },remove);
+    kind.append(select);actions.append(save,' ',remove);tr.append(person,kind,actions);return labelTableRow(tr,'rosterRows');
+  }));
+}
+$('rosterSearch').addEventListener('input',renderRoster);
+async function refresh() {
+  if(!$('year').reportValidity()) return;
+  const version=++request, year=Number($('year').value);
+  const [rows,rules,types]=await Promise.all([api('list',{},year),role==='staff'?api('rules',{},year):[],api('scholarship_types',{},year)]);
+  if(version!==request) return;
+  schoolYear=year;records=rows;
+  applyScholarshipTypes(types);
+  if(role==='staff'){
+    policyRecords=rules;showPolicy();
+    for(const [key,[label,values]] of Object.entries(filterSpec)) {
+      const entries=[...new Set(records.map(row=>row[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th',{numeric:true}));
+      options($('filter_'+key),values||Object.fromEntries(entries.map(value=>[value,value])),label+'ทั้งหมด');
+    }
+    $('stats').replaceChildren(...[
+      ['นักศึกษาทั้งหมด',records.length],
+      ['นักศึกษาที่รับทุนทั้งหมด',records.filter(row=>row.status==='active').length],
+      ['นักศึกษาที่ถูกระงับทุน',records.filter(row=>row.status==='suspended').length],
+      ['นักศึกษาที่ถูกเพิกถอนทุน',records.filter(row=>row.status==='revoked').length]
+    ].map(([label,total])=>{const card=node('div',label);card.append(node('strong',total));return card;}));
+    renderTable();renderRoster();
+  } else {
+    const row=records[0],form=$('guardian');
+    $('studentInfoYear').textContent='ปี '+year;
+    $('studentInfo').replaceChildren(...(row?describe(row,false):[node('p','ปีการศึกษานี้ไม่มีรายชื่อรับทุน')]));
+    form.hidden=row?.status!=='active'||Boolean(row?.guardian_confirmed_at);
+    $('guardianLock').hidden=!row?.guardian_confirmed_at;
+    $('guardianLock').textContent=row?.guardian_confirmed_at
+      ? 'ผู้ปกครองผู้ลงนาม '+row.guardian_name+' · ผู้ดูแลยืนยันแล้วเมื่อ '+thaiDateTime(row.guardian_confirmed_at)+' ข้อมูลถูกล็อกแล้ว' : '';
+    form.elements.name.value=row?.guardian_name||'';form.elements.relationship.value=row?.relationship||'';
+    form.elements.kinship.value=row?.kinship||'';form.elements.parents_unavailable.checked=row?.relationship==='relative';
+    updateRelative();
+    if(!$('contractPanel').hidden||!$('guardianPanel').hidden) await loadContract(year);
+    else clearContract();
+  }
+}
+function updateRelative() {
+  const form=$('guardian'),relative=form.elements.relationship.value==='relative';
+  $('relative').hidden=!relative;form.elements.kinship.required=relative;form.elements.parents_unavailable.required=relative;
+}
+async function openDetail(id) {
+  const row=records.find(item=>item.id===id);
+  const [entries,profilePhoto]=await Promise.all([
+    row.recorded_status?api('activities',{student_id:id}):[],
+    api('student_photo',{student_id:id})
+  ]);
+  selected=id;
+  showPhoto('detailPhoto',profilePhoto.photo);
+  $('removePhoto').hidden=!profilePhoto.photo;
+  $('photoForm').reset();
+  $('guardianReview').textContent=row.guardian_confirmed_at
+    ? row.guardian_name+' · ยืนยันแล้วเมื่อ '+thaiDateTime(row.guardian_confirmed_at)
+    : row.guardian_name?(row.guardian_name+' ('+(row.kinship||kin[row.relationship])+') · รอยืนยันในวันลงนามสัญญา'):'นักศึกษายังไม่ได้ส่งข้อมูลผู้ปกครอง';
+  $('confirmGuardian').hidden=!row.guardian_name||Boolean(row.guardian_confirmed_at);
+  $('detailName').textContent=row.full_name;$('detailInfo').replaceChildren(...describe(row));
+  $('detailError').textContent='';$('edit').hidden=!row.recorded_status;
+  const grade=$('record').elements,study=$('study').elements;
+  if(!$('detail').open){$('activity').reset();$('detailNotice').textContent='';}
+  $('activity').elements.code.value=row.student_code;
+  if(row.recorded_status){
+    for(const key of ['gpa1','gpa2','grade_due']) grade[key].value=row[key]??'';
+    for(const key of ['grade_incomplete','grade_wait_i']) grade[key].checked=Boolean(row[key]);
+    grade.grade_wait_submit.checked=Boolean(row.grade_due);
+    study.kind.value=row.kind;study.status.value=row.study_status;
+    study.reason.value=row.study_reason??'';$('computedLevel').textContent=row.year_level??'ระบุชั้นปีไม่ได้จากรหัส';
+    updateGpaxPreview();updateReason();
+    $('finalize').elements.final.checked=Boolean(row.hours_final);
+    $('finalizeLabel').textContent=row.first_only?'ยืนยันยอดกิจกรรมภาคเรียนที่ 1':'ยืนยันยอดกิจกรรมครบทั้งปี';
+    const criteria=row.activity_mode==='waive'?'ยกเว้นชั่วโมงกิจกรรม':
+      [row.required_hours==null?'':'เกณฑ์ '+row.required_hours+' ชม.',
+       row.targets_cumulative_hours==null?'':'สะสม '+row.targets_cumulative_hours+' ชม.'].filter(Boolean).join(' หรือ ')||'ไม่มีเกณฑ์ชั่วโมง';
+    $('activitySummary').textContent=(row.activity_count??0)+' กิจกรรม · ทั้งปี '+(row.total_hours??0)+' ชม. · ช่วงประเมิน '+
+      (row.period_hours??0)+' ชม. · สะสม '+(row.cumulative_hours??0)+' ชม. · '+criteria+' · '+(outcomes[row.hours_result]||'รอสรุป');
+  }
+  $('entries').replaceChildren(...entries.map(entry=>{
+    const line=node('div',entry.activity_date+' · '+entry.title+' · '+entry.hours+' ชั่วโมง · '+(entry.semester?'ภาคเรียน '+entry.semester:'ยังไม่ระบุภาคเรียน'),'actions');
+    const edit=node('button','แก้ไขชั่วโมง/ภาคเรียน','secondary');
+    edit.onclick=()=>{
+      const form=$('activity').elements;
+      form.title.value=entry.title;form.date.value=entry.activity_date;form.hours.value=entry.hours;form.semester.value=entry.semester??'';
+      form.semester.focus();
     };
-
-    function escapeHtml(s){
-      return String(s ?? '').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+    line.append(edit);
+    const button=node('button','ลบ','secondary');
+    button.onclick=()=>{if(confirm('ลบกิจกรรม '+entry.title+'?')) run(async()=>{
+      await api('remove_activity',{student_id:id,title:entry.title,date:entry.activity_date});await refresh();await openDetail(id);
+    },button);};line.append(button);return line;
+  }));
+  if(!$('detail').open) $('detail').showModal();
+}
+for(const id of ['assign','rules','study']) options($(id).elements.kind,kinds);
+options($('study').elements.status,studyStates);
+function updateReason(){
+  const {status,reason}=$('study').elements;
+  $('reasonField').hidden=status.value==='active';reason.required=status.value==='scholarship_resigned';
+}
+$('study').elements.status.onchange=updateReason;
+$('guardian').elements.relationship.onchange=updateRelative;
+$('reload').onclick=()=>run(refresh,$('reload'));
+$('prev').onclick=()=>{page--;renderTable();};
+$('next').onclick=()=>{page++;renderTable();};
+$('close').onclick=()=>$('detail').close();
+bind('guardian',async(data,form)=>{
+  data.parents_unavailable=form.elements.parents_unavailable.checked;
+  await api('guardian',data);await refresh();$('notice').textContent='บันทึกข้อมูลผู้ปกครองแล้ว';
+});
+bind('assign',async(data,form)=>{
+  data.codes=[...new Set(data.codes.split(/[,\s]+/u).filter(Boolean))];
+  if(!data.codes.length) throw Error('กรุณาระบุรหัสนักศึกษา');
+  const year=rosterYear();
+  $('assignResult').hidden=true;
+  const result=await api('assign',data,year);
+  const missing=result.missing??[];
+  $('assignSummary').textContent='ปี '+year+' · เพิ่ม '+result.added+' ราย · มีทุนในปีนี้แล้ว '+
+    (result.existing??(data.codes.length-result.added))+' ราย · ไม่พบในทะเบียน '+missing.length+' รหัส';
+  $('assignMissing').textContent=missing.length?'รหัสที่ข้าม '+missing.join(', '):'';
+  $('assignMissing').hidden=!missing.length;
+  $('assignResult').hidden=false;
+  form.elements.codes.value=missing.join('\n');
+  if(result.added) await refresh();
+});
+const typeLevels=[1,2,3,4];
+for(const level of typeLevels){
+  const row=node('tr');row.append(node('td',level));
+  for(const [prefix,label] of [['period','ชั่วโมงในช่วงประเมิน'],['cumulative','ชั่วโมงสะสม'],['scope','ช่วงประเมิน']]){
+    const cell=node('td'),input=node(prefix==='scope'?'select':'input');
+    input.name=prefix+level;input.setAttribute('aria-label',label+' ชั้นปี '+level);
+    if(prefix==='scope'){
+      input.add(new Option('ทั้งปี','year'));input.add(new Option('ภาคเรียนที่ 1','first'));
+    }else{
+      input.type='number';input.min='0';input.max='99999';input.step=prefix==='period'?'.01':'1';
     }
-
-    function setHint(text){
-      document.getElementById('roomHint').textContent = text || '';
+    cell.append(input);row.append(cell);
+  }
+  $('typeThresholds').append(row);
+}
+function applyScholarshipTypes(types){
+  typeRecords=types;
+  for(const key of Object.keys(kinds)) delete kinds[key];
+  for(const type of types) kinds[type.code]=type.name;
+  if(role==='staff'){
+    for(const id of ['assign','rules','study']) options($(id).elements.kind,kinds);
+    options($('editScholarshipType'),kinds,'เพิ่มประเภททุนใหม่');
+  }
+}
+function showScholarshipType(){
+  const form=$('scholarshipType'),type=typeRecords.find(row=>row.code===$('editScholarshipType').value);
+  form.reset();
+  for(const key of ['code','name','min_gpax','conditions']) form.elements[key].value=type?.[key]??'';
+  form.elements.code.readOnly=Boolean(type);
+  for(const level of typeLevels){
+    form.elements['period'+level].value=type?.period_hours[level-1]??'';
+    form.elements['cumulative'+level].value=type?.cumulative_hours[level-1]??'';
+    form.elements['scope'+level].value=type?.first_semester[level-1]?'first':'year';
+  }
+}
+$('editScholarshipType').onchange=showScholarshipType;
+bind('scholarshipType',async data=>{
+  const edit=Boolean($('editScholarshipType').value);
+  if(edit&&!confirm('แก้เกณฑ์หลักของทุนนี้? ผลประเมินของปีที่ใช้เกณฑ์หลักอาจเปลี่ยน')) return;
+  const optional=value=>value===''?null:Number(value);
+  await api('save_scholarship_type',{
+    code:data.code.trim(),name:data.name,conditions:data.conditions,edit,min_gpax:optional(data.min_gpax),
+    period_hours:typeLevels.map(level=>optional(data['period'+level])),
+    cumulative_hours:typeLevels.map(level=>optional(data['cumulative'+level])),
+    first_semester:typeLevels.map(level=>data['scope'+level]==='first')
+  },rosterYear());
+  await refresh();
+  $('editScholarshipType').value=data.code.trim();showScholarshipType();
+  $('notice').textContent='บันทึกประเภททุนแล้ว';
+});
+function togglePolicyHours(){
+  const form=$('rules').elements,reduced=form.mode.value==='reduce';
+  $('policyHours').hidden=!reduced;form.hours.required=reduced;form.hours.disabled=!reduced;
+  form.gpax.disabled=form.waive_gpax.checked;
+}
+function showPolicy(){
+  const form=$('rules').elements,level=Number(form.level.value)-1;
+  const type=typeRecords.find(item=>item.code===form.kind.value);
+  const row=policyRecords.find(rule=>rule.kind===form.kind.value&&String(rule.award_level)===form.level.value);
+  form.mode.value=row?.mode||'standard';form.hours.value=row?.hours??'';
+  form.gpax.value=row?.gpax_override??'';form.waive_gpax.checked=Boolean(row?.waive_gpax);
+  form.note.value=row?.note??'';togglePolicyHours();
+  const hours=[type?.period_hours[level],type?.cumulative_hours[level]];
+  $('standardRule').textContent='เกณฑ์หลัก · GPAX '+(type?.min_gpax??'ไม่กำหนด')+
+    ' · ชั่วโมงช่วงประเมิน '+(hours[0]??'ไม่กำหนด')+' · ชั่วโมงสะสม '+(hours[1]??'ไม่กำหนด')+
+    ' · '+(type?.first_semester[level]?'ภาคเรียนที่ 1':'ทั้งปี');
+  $('ruleInfo').textContent=row?'ใช้ข้อยกเว้นที่บันทึกไว้สำหรับปี '+schoolYear:'ใช้เกณฑ์หลักสำหรับปี '+schoolYear;
+}
+$('rules').elements.kind.onchange=showPolicy;$('rules').elements.level.onchange=showPolicy;
+$('rules').elements.mode.onchange=togglePolicyHours;$('rules').elements.waive_gpax.onchange=togglePolicyHours;
+bind('rules',async(data,form)=>{
+  const year=rosterYear(),waive_gpax=form.elements.waive_gpax.checked;
+  await api('rule',{...data,gpax:waive_gpax||!data.gpax?null:data.gpax,waive_gpax},year);
+  await refresh();$('notice').textContent='บันทึกเกณฑ์ปี '+year+' แล้ว';
+});
+function updateGpaxPreview() {
+  const grade=$('record').elements,{gpa1,gpa2}=grade;
+  const ready=[gpa1,gpa2].every(input=>input.value!==''&&input.validity.valid);
+  const totalHundredths=Math.round(gpa1.valueAsNumber*100)+Math.round(gpa2.valueAsNumber*100);
+  const gpax=Math.round(totalHundredths/2)/100;
+  const waiting=grade.grade_wait_submit.checked;
+  $('gradeDue').hidden=!waiting;grade.grade_due.required=waiting;grade.grade_due.disabled=!waiting;
+  const blocked=!ready||grade.grade_incomplete.checked||grade.grade_wait_i.checked||waiting;
+  const row=records.find(row=>row.id===selected);
+  const override=policyRecords.find(rule=>rule.kind===row?.kind&&rule.award_level===row?.award_level);
+  const minimum=row?.has_award?row.min_gpax:override?.waive_gpax?null:
+    override?.gpax_override??typeRecords.find(type=>type.code===row?.kind)?.min_gpax;
+  $('gpaxPreview').textContent=ready?gpax.toFixed(2):'—';
+  $('gradePreview').textContent=minimum==null?'ไม่มีเกณฑ์ GPAX':blocked?'รอผลการเรียน':(gpax>=Number(minimum)?'ผ่าน':'ไม่ผ่าน')+' · เกณฑ์ '+Number(minimum).toFixed(2);
+}
+$('record').addEventListener('input',updateGpaxPreview);
+async function saveDetail(op,data,message){
+  const id=selected;await api(op,{...data,student_id:id});await refresh();await openDetail(id);
+  $('detailNotice').textContent=message;
+}
+bind('record',async(data,form)=>{
+  for(const key of ['gpa1','gpa2','grade_due']) data[key]=data[key]||null;
+  for(const key of ['grade_incomplete','grade_wait_i']) data[key]=form.elements[key].checked;
+  await saveDetail('record',data,'บันทึกผลการเรียนแล้ว');
+});
+bind('study',async data=>saveDetail('study',data,'บันทึกสถานะการศึกษาแล้ว'));
+bind('finalize',async(data,form)=>saveDetail('finalize_hours',{final:form.elements.final.checked},'บันทึกผลกิจกรรมแล้ว'));
+bind('activity',async(data,form)=>{
+  await saveDetail('activity',data,'บันทึกกิจกรรมแล้ว');form.reset();
+  form.elements.code.value=records.find(row=>row.id===selected)?.student_code||'';
+});
+function parseActivityCsv(text){
+  const rows=[],fields=['student_code','activity_name','activity_date','hours','semester'];
+  const lines=text.replace(/^\uFEFF/u,'').trim().split(/\r?\n/u);
+  const seen=new Set();
+  for(const [index,line] of lines.entries()){
+    if(!line.trim()) continue;
+    if(!/^(?:"(?:[^"]|"")*"|[^",]*)(?:,(?:"(?:[^"]|"")*"|[^",]*)){4}$/u.test(line))
+      throw Error('รูปแบบ CSV ไม่ถูกต้องที่แถว '+(index+1));
+    const cells=[...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^",]*))/gu)]
+      .map(match=>(match[1]?.replaceAll('""','"')??match[2]).trim());
+    if(index===0){
+      if(cells.join(',')!==fields.join(',')) throw Error('กรุณาใช้ชื่อคอลัมน์ตามแบบฟอร์มตัวอย่าง');
+      continue;
     }
-
-    function setApiBadge(){
-      const el = document.getElementById('apiBadge');
-      const short = API_URL.replace(/^https?:\/\//,'').slice(0,44) + (API_URL.length>47?'...':'');
-      el.textContent = "API: " + short;
+    const [code,title,activity_date,hours,semester]=cells;
+    if(!code||!title||title.length>200||!/^\d{4}-\d{2}-\d{2}$/u.test(activity_date)
+      ||!/^\d{1,5}(?:\.\d{1,2})?$/u.test(hours)||Number(hours)>99999||!/^[12]$/u.test(semester))
+      throw Error('ข้อมูลกิจกรรมไม่ถูกต้องที่แถว '+(index+1));
+    const key=JSON.stringify([code,title,activity_date]);
+    if(seen.has(key)) throw Error('พบรหัสและกิจกรรมซ้ำในไฟล์ที่แถว '+(index+1));
+    seen.add(key);rows.push({code,title,activity_date,hours:Number(hours),semester:Number(semester)});
+  }
+  if(!rows.length||rows.length>5000) throw Error('นำเข้าได้ครั้งละ 1–5,000 แถว');
+  return rows;
+}
+bind('importActivities',async(data,form)=>{
+  const year=schoolYear;
+  if(Number($('year').value)!==year) throw Error('กดแสดงข้อมูลสำหรับปีการศึกษาที่เลือกก่อนนำเข้า');
+  const rows=parseActivityCsv(await data.file.text());
+  const result=await api('import_activities',{rows},year);await refresh();form.reset();
+  $('notice').textContent='นำเข้ากิจกรรมปี '+year+' สำเร็จ '+result.added+' รายการ';
+});
+$('export').onclick=()=>{
+  const quote=value=>{const cell=String(value??'');return '"'+(/^[\s]*[=+\-@\t\r\n]/u.test(cell)?"'":'')+cell.replaceAll('"','""')+'"';};
+  const values=[['ปีการศึกษา','รหัสนักศึกษา','ชื่อ–สกุล','ชั้นปี','สาขาวิชา','คณะ','ทุน','GPA 1','GPA 2','GPAX ประจำปี','ผลการเรียน','ชั่วโมงกิจกรรม','เกณฑ์ชั่วโมง','ผลกิจกรรม','ชั่วโมงสะสม','จำนวนกิจกรรม','สถานะทุน','สถานะการศึกษา','เหตุผล','สถานะทุนปีถัดไป','ผู้ปกครอง','ความเกี่ยวข้อง'],
+    ...visible.filter(row=>row.kind).map(r=>[schoolYear,r.student_code,r.full_name,r.year_level,r.major,r.faculty,kinds[r.kind],
+      r.gpa1,r.gpa2,r.annual_gpa,gradeOutcomes[r.gpa_result],r.total_hours,r.required_hours,outcomes[r.hours_result],r.cumulative_hours,r.activity_count,states[r.status],studyStates[r.study_status],r.study_reason,nextStatusLabel(r,schoolYear),r.guardian_name,r.kinship||kin[r.relationship]])];
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+values.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const link=node('a');link.href=url;link.download='ARU-scholarships-'+schoolYear+'.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+function thaiDateTime(value){
+  return new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'}).format(new Date(value));
+}
+function showPhoto(id,photo){
+  const image=$(id);
+  image.hidden=!photo;
+  if(photo) image.src='data:image/jpeg;base64,'+photo;
+  else image.removeAttribute('src');
+}
+function renderHistory(history){
+  const activitiesByYear=new Map();
+  for(const item of history.activities){
+    if(!activitiesByYear.has(item.year)) activitiesByYear.set(item.year,[]);
+    activitiesByYear.get(item.year).push(item);
+  }
+  const hours=items=>items.reduce((total,item)=>total+Number(item.hours),0).toLocaleString('th-TH',{maximumFractionDigits:2});
+  const grade=value=>value==null?'—':Number(value).toFixed(2);
+  $('historySummary').textContent='ปีการศึกษาปัจจุบัน '+history.current_year+' · กิจกรรมสะสม '+
+    history.activities.length+' รายการ · '+hours(history.activities)+' ชั่วโมง'+
+    (history.entry_year==null?' · ระบุปีเข้าเรียนจากรหัสไม่ได้':'');
+  $('historyYears').replaceChildren(...history.years.map(({year,future,record})=>{
+    const level=history.entry_year==null?null:year-history.entry_year+1;
+    const card=node('article',null,'year-record'),items=activitiesByYear.get(year)||[];
+    card.append(node('h3','ปีการศึกษา '+year+(level>0?' · ชั้นปี '+level:'')));
+    if(future){card.append(node('p','รอผลการตรวจสอบ'));return card;}
+    const fields=node('dl',null,'year-fields');
+    const values=[
+      ['GPA ภาคเรียนที่ 1',grade(record?.gpa1)],['GPA ภาคเรียนที่ 2',grade(record?.gpa2)],
+      ['GPAX',grade(record?.annual_gpa)],['ผลตรวจสอบเกรด',resultBadge(record?.gpa_result,gradeOutcomes)],
+      ['สถานะการศึกษา',studyStates[record?.study_status]||'ไม่มีข้อมูล'],
+      ['สถานะรับทุน',states[record?.status]||'ยังไม่ได้กำหนดทุน'],
+      ['ประเภททุน',kinds[record?.kind]||'—'],
+      ['ผลกิจกรรม',resultBadge(record?.hours_result,outcomes)],
+      ['กิจกรรมปีนี้',items.length+' รายการ · '+hours(items)+' ชั่วโมง']
+    ];
+    for(const [label,value] of values){
+      const field=node('div'),description=node('dd');
+      if(typeof value==='string') description.textContent=value;else description.append(value);
+      field.append(node('dt',label),description);fields.append(field);
     }
-
-    /****************************************************
-     * ✅ JSONP callApi (CORS-free for GitHub Pages)
-     ****************************************************/
-    function callApi(action, payload){
-      return new Promise((resolve) => {
-        const cbName = "__jsonp_cb_" + Math.random().toString(36).slice(2);
-        const timeoutMs = 15000;
-
-        const timer = setTimeout(() => {
-          cleanup();
-          resolve({ ok:false, message:"Fetch failed/timeout (jsonp)", raw:"timeout" });
-        }, timeoutMs);
-
-        function cleanup(){
-          clearTimeout(timer);
-          try { delete window[cbName]; } catch(_) { window[cbName] = undefined; }
-          if (script && script.parentNode) script.parentNode.removeChild(script);
-        }
-
-        window[cbName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        const url = new URL(API_URL);
-        url.searchParams.set("action", action);
-        url.searchParams.set("payload", JSON.stringify(payload || {}));
-        url.searchParams.set("callback", cbName);
-
-        const script = document.createElement("script");
-        script.src = url.toString();
-        script.onerror = () => {
-          cleanup();
-          resolve({ ok:false, message:"Fetch failed/timeout (jsonp)", raw:"script.onerror" });
-        };
-
-        document.body.appendChild(script);
-      });
-    }
-
-    /**********************
-     * PDPA helpers
-     **********************/
-    function maskFullNameLast3(name){
-      const s = String(name || '').trim();
-      if(!s) return '';
-      const n = s.length;
-      if(n <= 3) return '*'.repeat(n);
-      return s.slice(0, n-3) + '***';
-    }
-
-    function fmtMoney(n){
-      const x = Number(n||0);
-      return x.toLocaleString();
-    }
-
-    function normalizeTypeName(typeName){
-      return String(typeName || '').trim();
-    }
-
-    function normalizePhone(phone){
-      return String(phone||'').replace(/\D/g,'');
-    }
-
-    /**********************
-     * Build room types (no dorm names)
-     **********************/
-    function buildRoomList(){
-      const el = document.getElementById('roomList');
-      if(!state.roomTypes.length){
-        el.innerHTML = '<div class="muted">ยังไม่มีข้อมูลประเภทห้องพัก</div>';
-        return;
+    card.append(fields);
+    if(items.length){
+      const detail=node('details'),list=node('ul',null,'history-activities');
+      detail.open=true;detail.append(node('summary','รายการกิจกรรม'));
+      for(const item of items){
+        const date=new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeZone:'Asia/Bangkok'}).format(new Date(item.date+'T00:00:00+07:00'));
+        list.append(node('li',item.name+' · '+date+(item.semester?' · ภาคเรียน '+item.semester:'')+' · '+item.hours+' ชั่วโมง'));
       }
-
-      // รวมตาม TypeName + Price
-      const group = {};
-      state.roomTypes.forEach(t=>{
-        const key = `${t.typeName}__${t.pricePerTerm}`;
-        if(!group[key]){
-          group[key] = { ...t, _ids:[t.roomTypeId], _cap: Number(t.capacityPersons||0) };
-        }else{
-          group[key]._ids.push(t.roomTypeId);
-          group[key]._cap += Number(t.capacityPersons||0);
-        }
-      });
-
-      const list = Object.values(group);
-      const dots = ['p','g','o',''];
-
-      el.innerHTML = list.map((t,i)=>`
-        <div class="chip" onclick="selectGroupType('${escapeHtml(t.typeName)}', ${Number(t.pricePerTerm||0)})">
-          <span class="dot ${dots[i%dots.length]}"></span>
-          <div style="flex:1">
-            <div style="font-weight:900">${escapeHtml(normalizeTypeName(t.typeName))}</div>
-            <div class="muted" style="font-size:12px">
-              ราคา <b>${fmtMoney(t.pricePerTerm)}</b> บาท/คน/เทอม • รองรับรวม <b>${fmtMoney(t._cap)}</b> คน
-              ${t.notes ? ` • ${escapeHtml(t.notes)}` : ``}
-            </div>
-          </div>
-          <div class="pill ok">เลือก</div>
-        </div>
-      `).join('');
+      detail.append(list);card.append(detail);
     }
-
-    function buildRoomSelect(){
-      const sel = document.getElementById('roomTypeId');
-
-      const options = state.roomTypes.map(t=>({
-        id: t.roomTypeId,
-        label: `${normalizeTypeName(t.typeName)} (${fmtMoney(t.pricePerTerm)} บาท/เทอม)`,
-        typeName: t.typeName,
-        price: Number(t.pricePerTerm||0),
-        cap: Number(t.capacityPersons||0),
-        notes: t.notes||''
-      }));
-
-      options.sort((a,b)=> a.label.localeCompare(b.label,'th'));
-
-      sel.innerHTML = `<option value="">-- เลือกประเภทห้องพัก --</option>` + options.map(o=>`
-        <option value="${escapeHtml(o.id)}" data-type="${escapeHtml(o.typeName)}" data-price="${o.price}">
-          ${escapeHtml(o.label)}
-        </option>
-      `).join('');
-
-      sel.onchange = ()=> updateHintByType(sel.value);
-      if(options[0]) updateHintByType(options[0].id);
+    return card;
+  }));
+}
+$('confirmGuardian').onclick=()=>{
+  const row=records.find(item=>item.id===selected);
+  if(!row||!confirm('ยืนยันชื่อ '+row.guardian_name+' สำหรับปี '+schoolYear+'? นักศึกษาจะแก้ไขข้อมูลไม่ได้หลังยืนยัน')) return;
+  run(()=>saveDetail('confirm_guardian',{name:row.guardian_name,relationship:row.relationship,kinship:row.kinship},'ยืนยันชื่อผู้ปกครองแล้ว'),$('confirmGuardian'));
+};
+bind('photoForm',async data=>{
+  const id=selected,year=schoolYear,file=data.file;
+  if(file.size>10*1024*1024) throw Error('กรุณาเลือกรูปขนาดไม่เกิน 10 MB');
+  const bitmap=await createImageBitmap(file);
+  const canvas=document.createElement('canvas');
+  const scale=Math.min(1,480/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+  if(selected!==id||schoolYear!==year||!$('detail').open) throw Error('กรุณาเปิดหน้าข้อมูลนักศึกษาแล้วเลือกรูปอีกครั้ง');
+  await saveDetail('set_student_photo',{photo:canvas.toDataURL('image/jpeg',.82).split(',')[1]},'บันทึกรูปนักศึกษาแล้ว');
+});
+$('removePhoto').onclick=()=>{
+  if(confirm('นำรูปนักศึกษานี้ออก?')) run(()=>saveDetail('set_student_photo',{photo:null},'นำรูปนักศึกษาออกแล้ว'),$('removePhoto'));
+};
+function setupMenu(navId){
+  const buttons=[...$(navId).querySelectorAll('button[data-panel]')];
+  function showPanel(panelId){
+    for(const button of buttons){
+      const active=button.dataset.panel===panelId;
+      $(button.dataset.panel).hidden=!active;
+      if(active) button.setAttribute('aria-current','true');
+      else button.removeAttribute('aria-current');
     }
-
-    function selectGroupType(typeName, price){
-      const sel = document.getElementById('roomTypeId');
-      const opts = Array.from(sel.options);
-      const found = opts.find(o => (o.getAttribute('data-type')||'') === typeName && Number(o.getAttribute('data-price')||0) === Number(price||0));
-      if(found){
-        sel.value = found.value;
-        updateHintByType(found.value);
-        toast('info', 'เลือกประเภทห้องพักแล้ว');
-        window.scrollTo({top: 260, behavior:'smooth'});
-      }
+  }
+  for(const button of buttons) button.addEventListener('click',()=>showPanel(button.dataset.panel));
+  return showPanel;
+}
+const showStaffPanel=setupMenu('staffNav'),showStudentPanel=setupMenu('studentNav');
+$('studentNav').querySelector('[data-panel="historyPanel"]').addEventListener('click',()=>{
+  run(async()=>{const history=await api('student_history');if(role==='student'&&!$('student').hidden) renderHistory(history);});
+});
+const addressKeys=['house_no','village_no','subdistrict','district','province'];
+const contractKeys=['id_number',...addressKeys];
+const studentContractKeys=[...contractKeys,'birth_date','card_issue_date','card_expiry_date','phone'];
+const guardianContactKeys=['birth_date','phone'];
+const guardianContractKeys=[...contractKeys,...guardianContactKeys];
+let contractYear=null,contractRequest=0,addressDirectory=null,addressDirectoryRequest=null;
+const addressSelectKeys=['province','district','subdistrict'];
+function loadAddressDirectory(){
+  if(!addressDirectoryRequest){
+    addressDirectoryRequest=api('address_directory').then(data=>{
+      if(!data||!Object.keys(data).length) throw Error('ยังไม่มีข้อมูลเขตการปกครอง กรุณาแจ้งผู้ดูแลระบบ');
+      addressDirectory=data;
+    }).catch(error=>{addressDirectoryRequest=null;throw error;});
+  }
+  return addressDirectoryRequest;
+}
+function addressFields(person){
+  const form=$(person==='student'?'contractForm':'guardianContractForm');
+  return addressSelectKeys.map(key=>form.elements[person+'_'+key]);
+}
+function setAddressOptions(select,names,label,value){
+  select.replaceChildren(new Option(label,''));
+  for(const name of [...names].sort((a,b)=>a.localeCompare(b,'th'))) select.add(new Option(name,name));
+  select.value=names.includes(value)?value:'';
+  select.disabled=!names.length;
+}
+function updateAddressChildren(person,districtName='',subdistrictName=''){
+  const [province,district,subdistrict]=addressFields(person);
+  const districts=addressDirectory[province.value]||{};
+  setAddressOptions(district,Object.keys(districts),'เลือกอำเภอ / เขต',districtName);
+  setAddressOptions(subdistrict,districts[district.value]||[],'เลือกตำบล / แขวง',subdistrictName);
+}
+function setContractAddress(person,saved={},locked=false){
+  const [province,district,subdistrict]=addressFields(person);
+  setAddressOptions(province,Object.keys(addressDirectory),'เลือกจังหวัด',saved.province);
+  updateAddressChildren(person,saved.district,saved.subdistrict);
+  const legacy=$(person+'LegacyAddress');
+  const savedNames=addressSelectKeys.map(key=>saved[key]||'');
+  const unmatched=savedNames.some(Boolean)&&[province,district,subdistrict].some((field,i)=>field.value!==savedNames[i]);
+  legacy.hidden=!unmatched;
+  legacy.textContent=unmatched?'ที่อยู่เดิม '+savedNames.filter(Boolean).join(' / ')+
+    (locked?'':' กรุณาเลือกชื่อเขตการปกครองจากรายการก่อนบันทึก'):'';
+}
+for(const person of ['student','guardian']){
+  const [province,district]=addressFields(person);
+  province.addEventListener('change',()=>updateAddressChildren(person));
+  district.addEventListener('change',()=>updateAddressChildren(person,district.value));
+}
+function clearContract(){
+  contractRequest++;
+  contractYear=null;
+  for(const id of ['contractForm','guardianContractForm']){
+    $(id).reset();$(id).hidden=true;
+  }
+  $('saveGuardianContract').hidden=false;
+  $('guardianContractStatus').textContent='';
+  $('guardianLegacyAddress').hidden=true;$('studentLegacyAddress').hidden=true;
+  $('guardianContractFields').disabled=false;
+  for(const key of guardianContactKeys) $('guardianContractForm').elements['guardian_'+key].disabled=false;
+  $('contractStatus').textContent='';$('contractConditions').hidden=true;$('contractConditions').textContent='';
+  $('contractExportStatus').textContent='';
+}
+function thaiToday(){
+  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
+function ageYears(birth,today){
+  if(!birth||birth>today) return null;
+  return Number(today.slice(0,4))-Number(birth.slice(0,4))-(today.slice(5)<birth.slice(5)?1:0);
+}
+function updateContractAge(input,output){
+  const age=ageYears(input.value,thaiToday());
+  $(output).textContent=age==null?'—':age+' ปี';
+}
+const studentBirth=$('contractForm').elements.student_birth_date;
+const guardianBirth=$('guardianContractForm').elements.guardian_birth_date;
+studentBirth.addEventListener('input',()=>updateContractAge(studentBirth,'contractAge'));
+guardianBirth.addEventListener('input',()=>updateContractAge(guardianBirth,'guardianAge'));
+const issueDate=$('contractForm').elements.student_card_issue_date;
+const expiryDate=$('contractForm').elements.student_card_expiry_date;
+issueDate.addEventListener('input',()=>{expiryDate.min=issueDate.value||'1900-01-01';});
+function applyGuardianContractLock(guardian,confirmed){
+  const locked=Boolean(confirmed&&guardian.id_number);
+  $('guardianContractFields').disabled=locked;
+  const form=$('guardianContractForm');
+  for(const key of guardianContactKeys) form.elements['guardian_'+key].disabled=locked&&Boolean(guardian[key]);
+  const complete=locked&&guardianContactKeys.every(key=>guardian[key]);
+  $('saveGuardianContract').hidden=complete;
+  $('guardianContractStatus').textContent=complete?'ข้อมูลผู้ปกครองยืนยันแล้ว':
+    locked?'เลขบัตรและที่อยู่ยืนยันแล้ว กรุณากรอกวันเกิดและเบอร์โทรศัพท์ที่ยังขาด':'';
+}
+async function loadContract(year){
+  clearContract();
+  const version=contractRequest;
+  const row=records[0];
+  if(row?.status!=='active'){
+    $('contractStatus').textContent='กรอกข้อมูลทำสัญญาได้เฉพาะปีที่มีสถานะรับทุน';
+    $('guardianContractStatus').textContent='กรอกข้อมูลผู้ปกครองได้เฉพาะปีที่มีสถานะรับทุน';
+    return;
+  }
+  $('contractStatus').textContent='กำลังโหลดข้อมูลปี '+year;
+  const [data]=await Promise.all([api('contract_get',{},year),loadAddressDirectory()]);
+  if(version!==contractRequest||schoolYear!==year) return;
+  const form=$('contractForm'),guardianForm=$('guardianContractForm');
+  for(const key of studentContractKeys) form.elements['student_'+key].value=data.student?.[key]??'';
+  for(const key of guardianContractKeys) guardianForm.elements['guardian_'+key].value=data.guardian?.[key]??'';
+  studentBirth.max=guardianBirth.max=issueDate.max=thaiToday();
+  expiryDate.min=issueDate.value||'1900-01-01';
+  const guardianLocked=Boolean(row.guardian_confirmed_at&&data.guardian?.id_number);
+  setContractAddress('student',data.student??{});
+  setContractAddress('guardian',data.guardian??{},guardianLocked);
+  applyGuardianContractLock(data.guardian??{},row.guardian_confirmed_at);
+  $('contractStatus').textContent='ปีการศึกษา '+year+' · '+(kinds[row.kind]||row.kind);
+  const conditions=typeRecords.find(type=>type.code===row.kind)?.conditions;
+  $('contractConditions').textContent=conditions||'';$('contractConditions').hidden=!conditions;
+  contractYear=year;form.hidden=false;guardianForm.hidden=false;
+  updateContractAge(studentBirth,'contractAge');updateContractAge(guardianBirth,'guardianAge');
+}
+for(const panel of ['contractPanel','guardianPanel']){
+  $('studentNav').querySelector('[data-panel="'+panel+'"]').addEventListener('click',()=>{
+    if(contractYear!==schoolYear) run(()=>loadContract(schoolYear));
+  });
+}
+for(const [formId,person,keys,label] of [
+  ['contractForm','student',studentContractKeys,'ข้อมูลทำสัญญาทุน'],
+  ['guardianContractForm','guardian',guardianContractKeys,'ข้อมูลผู้ปกครอง']
+]){
+  bind(formId,async data=>{
+    const year=contractYear;
+    if(year!==schoolYear||Number($('year').value)!==year) throw Error('กดแสดงข้อมูลสำหรับปีการศึกษาที่เลือกก่อนบันทึก');
+    const fields=Object.fromEntries(keys.map(key=>[key,(data[person+'_'+key]||'').trim()]));
+    await api('contract_save',{[person]:fields},year);
+    if(schoolYear!==year||contractYear!==year) return;
+    if(person==='student'||!$('guardianContractFields').disabled) $(person+'LegacyAddress').hidden=true;
+    if(person==='guardian'){
+      const [row]=await api('list',{},year);
+      if(schoolYear!==year||contractYear!==year) return;
+      const guardian=Object.fromEntries(guardianContractKeys.map(key=>[
+        key,$('guardianContractForm').elements['guardian_'+key].value
+      ]));
+      applyGuardianContractLock(guardian,row?.guardian_confirmed_at);
     }
+    $('notice').textContent='บันทึก'+label+'ปี '+year+' แล้ว';
+  });
+}
+function makeContractWorkbook(rows){
+  const xml=value=>String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/gu,'')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const addresses=['บ้านเลขที่','หมู่','ตำบล/แขวง','อำเภอ/เขต','จังหวัด'];
+  const headers=['ปีการศึกษา','รหัสนักศึกษา','ชื่อ–สกุลนักศึกษา','คณะ','สาขาวิชา','ประเภททุน','เลขบัตรประชาชนนักศึกษา',
+    'วันเดือนปีเกิดนักศึกษา (ค.ศ.)','อายุนักศึกษา (ปี)','วันออกบัตร (ค.ศ.)','วันบัตรหมดอายุ (ค.ศ.)','เบอร์โทรศัพท์นักศึกษา',...addresses.map(x=>x+'นักศึกษา'),'ชื่อ–สกุลผู้ปกครอง','ความเกี่ยวข้อง',
+    'เลขบัตรประชาชนผู้ปกครอง','วันเดือนปีเกิดผู้ปกครอง (ค.ศ.)','อายุผู้ปกครอง (ปี)','เบอร์โทรศัพท์ผู้ปกครอง',...addresses.map(x=>x+'ผู้ปกครอง'),'เงื่อนไขเพิ่มเติมของประเภททุน'];
+  const sheetRows=[headers,...rows.map(row=>[
+    row.year,row.student_code,row.full_name,row.faculty,row.major,kinds[row.kind],row.student.id_number,row.student.birth_date,row.age,
+    row.student.card_issue_date,row.student.card_expiry_date,row.student.phone,
+    ...addressKeys.map(key=>row.student[key]),row.guardian_name,row.kinship||kin[row.relationship],row.guardian.id_number,
+    row.guardian.birth_date,row.guardian_age,row.guardian.phone,...addressKeys.map(key=>row.guardian[key]),row.conditions
+  ])];
+  const sheet=sheetRows.map((row,index)=>'<row r="'+(index+1)+'">'+row.map(value=>
+    typeof value==='number'?'<c><v>'+value+'</v></c>':'<c t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>'
+  ).join('')+'</row>').join('');
+  const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const packageRel='http://schemas.openxmlformats.org/package/2006/relationships';
+  return zipWorkbook({
+    '[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+    '_rels/.rels':'<Relationships xmlns="'+packageRel+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml':'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="ข้อมูลทำสัญญาทุน" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+packageRel+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+main+'"><sheetData>'+sheet+'</sheetData></worksheet>'
+  });
+}
+function zipWorkbook(files){
+  const encode=new TextEncoder(), data=[],directory=[];
+  const make=size=>new DataView(new ArrayBuffer(size));
+  const crcTable=Uint32Array.from({length:256},(_,value)=>{
+    for(let bit=0;bit<8;bit++) value=(value>>>1)^((value&1)?0xedb88320:0);
+    return value;
+  });
+  let offset=0, directorySize=0;
+  for(const [path,contents] of Object.entries(files)){
+    const name=encode.encode(path),body=encode.encode(contents);
+    let crc=0xffffffff;
+    for(const byte of body) crc=(crc>>>8)^crcTable[(crc^byte)&255];
+    crc=(crc^0xffffffff)>>>0;
+    const local=make(30),central=make(46);
+    local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);
+    local.setUint32(14,crc,true);local.setUint32(18,body.length,true);local.setUint32(22,body.length,true);
+    local.setUint16(26,name.length,true);
+    central.setUint32(0,0x02014b50,true);central.setUint16(4,20,true);central.setUint16(6,20,true);
+    central.setUint32(16,crc,true);central.setUint32(20,body.length,true);central.setUint32(24,body.length,true);
+    central.setUint16(28,name.length,true);central.setUint32(42,offset,true);
+    data.push(local.buffer,name,body);directory.push(central.buffer,name);
+    offset+=30+name.length+body.length;directorySize+=46+name.length;
+  }
+  const end=make(22),count=Object.keys(files).length;
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,count,true);end.setUint16(10,count,true);
+  end.setUint32(12,directorySize,true);end.setUint32(16,offset,true);
+  return new Blob([...data,...directory,end.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+$('exportContract').onclick=()=>run(async()=>{
+  const year=rosterYear(),status=$('contractExportStatus');
+  status.textContent='';
+  const rows=await api('contract_export',{},year);
+  if(!rows.length){status.textContent='ยังไม่มีข้อมูลทำสัญญาทุนในปี '+year;return;}
+  const url=URL.createObjectURL(makeContractWorkbook(rows)),link=node('a');
+  link.href=url;link.download='ARU-ข้อมูลทำสัญญาทุน-'+year+'.xlsx';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  status.textContent='ส่งออก '+rows.length+' รายการ · ปี '+year;
+},$('exportContract'));
 
-    function updateHintByType(id){
-      const t = state.roomTypes.find(x=>x.roomTypeId===id);
-      if(!t){ setHint(''); return; }
-      setHint(`รองรับ ${fmtMoney(t.capacityPersons)} คน • ห้องน้ำรวม • ค่าน้ำ 300 บาท/คน/เทอม • ค่าไฟหน่วยละ 7 บาท • ${t.notes||''}`);
-    }
-
-    /**********************
-     * Dashboard
-     **********************/
-    function renderDashboard(){
-      const d = state.dashboard;
-      if(!d) return;
-
-      document.getElementById('kCap').textContent = fmtMoney(d.totals?.capacity||0);
-      document.getElementById('kBooked').textContent = fmtMoney(d.totals?.booked||0);
-      document.getElementById('kRemain').textContent = fmtMoney(d.totals?.remaining||0);
-
-      const group = {};
-      (d.cards||[]).forEach(c=>{
-        const key = `${c.typeName}__${c.pricePerTerm}`;
-        if(!group[key]){
-          group[key] = {
-            typeName: c.typeName,
-            pricePerTerm: Number(c.pricePerTerm||0),
-            capacityPersons: Number(c.capacityPersons||0),
-            booked: Number(c.booked||0),
-            remaining: Number(c.remaining||0)
-          };
-        }else{
-          group[key].capacityPersons += Number(c.capacityPersons||0);
-          group[key].booked += Number(c.booked||0);
-          group[key].remaining += Number(c.remaining||0);
-        }
-      });
-
-      const cards = Object.values(group).sort((a,b)=> String(a.typeName).localeCompare(String(b.typeName),'th'));
-      const wrap = document.getElementById('dashCards');
-
-      wrap.innerHTML = cards.map(c=>{
-        const cap = Number(c.capacityPersons||0);
-        const remain = Number(c.remaining||0);
-        const vacantPercent = cap > 0 ? Math.round((remain / cap) * 100) : 0;
-
-        return `
-          <div class="kpi">
-            <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
-              <div>
-                <div style="font-weight:900">${escapeHtml(normalizeTypeName(c.typeName))}</div>
-                <div class="muted">ราคา ${fmtMoney(c.pricePerTerm)} บาท/เทอม • รองรับ ${fmtMoney(cap)} คน • จองแล้ว ${fmtMoney(c.booked)} คน • คงเหลือ ${fmtMoney(remain)} คน</div>
-              </div>
-              <div class="pill ${remain>0?'ok':'no'}">
-                ${remain>0?'🟢 ว่าง':'🔴 เต็ม'} • ${vacantPercent}%
-              </div>
-            </div>
-            <div class="bar" style="margin-top:10px;">
-              <div style="width:${vacantPercent}%;"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    /**********************
-     * Public PDPA list
-     **********************/
-    function renderPublicList(){
-      const tb = document.getElementById('publicListBody');
-      const rows = (state.reservations||[])
-        .filter(r => String(r.Status||'') === 'BOOKED')
-        .slice()
-        .sort((a,b)=> String(b.CreatedAt||'').localeCompare(String(a.CreatedAt||'')));
-
-      tb.innerHTML = rows.map(r=>`
-        <tr>
-          <td>${escapeHtml(r.CreatedAt)}</td>
-          <td><b>${escapeHtml(maskFullNameLast3(r.FullName))}</b></td>
-          <td>${escapeHtml(r.Faculty)}</td>
-          <td>${escapeHtml(r.Major)}</td>
-          <td>${escapeHtml(normalizeTypeName(r.TypeName))}</td>
-          <td>${fmtMoney(r.PricePerTerm||0)}</td>
-          <td>${String(r.Status)==='BOOKED'
-              ? '<span class="pill ok">✅ BOOKED</span>'
-              : '<span class="pill no">⛔ CANCELLED</span>'}
-          </td>
-        </tr>
-      `).join('') || `<tr><td colspan="7" class="muted">ยังไม่มีผู้จอง</td></tr>`;
-    }
-
-    /**********************
-     * Load / Refresh
-     **********************/
-    async function refreshAll(){
-      setApiBadge();
-      Swal.showLoading();
-
-      const rt = await callApi("getRoomTypes");
-      if(!rt || !rt.ok){
-        Swal.close();
-        await Swal.fire({icon:'error', title:'โหลดประเภทห้องไม่สำเร็จ', text: rt?.message || 'ไม่สามารถติดต่อ API'});
-        return;
-      }
-      state.roomTypes = rt.data || [];
-      buildRoomList();
-      buildRoomSelect();
-
-      const d = await callApi("getDashboard");
-      if(!d || !d.ok){
-        Swal.close();
-        await Swal.fire({icon:'error', title:'โหลด Dashboard ไม่สำเร็จ', text: d?.message || 'ไม่สามารถติดต่อ API'});
-        return;
-      }
-      state.dashboard = d.data;
-      renderDashboard();
-
-      const resv = await callApi("listReservations");
-      Swal.close();
-
-      if(resv && resv.ok){
-        state.reservations = resv.data || [];
-        renderPublicList();
-      }else{
-        console.warn("listReservations failed:", resv);
-        state.reservations = [];
-        renderPublicList();
-      }
-
-      toast('success','อัปเดตข้อมูลล่าสุดแล้ว');
-    }
-
-    /**********************
-     * Form
-     **********************/
-    function clearForm(){
-      ['fullName','major','phone'].forEach(id=>document.getElementById(id).value='');
-      document.getElementById('faculty').value = '';
-      toast('success','ล้างฟอร์มแล้ว');
-    }
-
-    async function submitReservation(){
-      const payload = {
-        fullName: document.getElementById('fullName').value.trim(),
-        major: document.getElementById('major').value.trim(),
-        faculty: document.getElementById('faculty').value.trim(),
-        phone: document.getElementById('phone').value.trim(),
-        roomTypeId: document.getElementById('roomTypeId').value
-      };
-
-      if(!payload.fullName || !payload.major || !payload.faculty || !payload.phone || !payload.roomTypeId){
-        await Swal.fire({icon:'warning', title:'กรอกข้อมูลไม่ครบ', text:'กรุณากรอกข้อมูลให้ครบทุกช่อง'});
-        return;
-      }
-      if(!/^[0-9+\-\s]{8,20}$/.test(payload.phone)){
-        await Swal.fire({icon:'warning', title:'เบอร์โทรไม่ถูกต้อง', text:'กรุณาตรวจสอบรูปแบบเบอร์โทรศัพท์'});
-        return;
-      }
-
-      // ✅ UX guard: ถ้าหน้านี้มีข้อมูลแล้ว และพบว่าเบอร์นี้มี BOOKED อยู่ จะเตือนก่อนยิง API
-      const phoneN = normalizePhone(payload.phone);
-      const already = (state.reservations||[]).some(r =>
-        String(r.Status)==='BOOKED' && normalizePhone(r.Phone) === phoneN
-      );
-      if(already){
-        await Swal.fire({icon:'warning', title:'จองซ้ำไม่ได้', text:'ระบบอนุญาตให้จองได้ 1 ครั้งต่อปีการศึกษา'});
-        return;
-      }
-
-      const type = state.roomTypes.find(x=>x.roomTypeId === payload.roomTypeId);
-      const typeText = type ? `${normalizeTypeName(type.typeName)} (${fmtMoney(type.pricePerTerm)} บาท/เทอม)` : payload.roomTypeId;
-
-      const c = await Swal.fire({
-        title: 'ยืนยันการจอง?',
-        html: `<div style="text-align:left; font-size:14px">
-          <div><b>ชื่อ:</b> ${escapeHtml(payload.fullName)}</div>
-          <div><b>สาขา:</b> ${escapeHtml(payload.major)}</div>
-          <div><b>คณะ:</b> ${escapeHtml(payload.faculty)}</div>
-          <div><b>ประเภท:</b> ${escapeHtml(typeText)}</div>
-        </div>`,
-        icon:'question',
-        showCancelButton:true,
-        confirmButtonText:'ยืนยัน',
-        cancelButtonText:'ยกเลิก'
-      });
-      if(!c.isConfirmed) return;
-
-      Swal.showLoading();
-      const r = await callApi("createReservation", payload);
-      Swal.close();
-
-      if(!r || !r.ok){
-        await Swal.fire({icon:'error', title:'จองไม่สำเร็จ', text: r?.message || 'ไม่สามารถติดต่อ API'});
-        return;
-      }
-
-      await Swal.fire({icon:'success', title:'สำเร็จ', text:`${r.message}\nรหัสการจอง: ${r.data?.resvId || '-'}`});
-      clearForm();
-
-      await refreshAll();
-      window.scrollTo({top: document.body.scrollHeight * 0.35, behavior:'smooth'});
-    }
-
-    /**********************
-     * Admin gate
-     **********************/
-    function openAdminGate(action){
-      if(state.isAdmin){
-        runAdminAction(action);
-        return;
-      }
-      state.pendingAdminAction = action;
-      document.getElementById('adminUser').value = '';
-      document.getElementById('adminPass').value = '';
-      document.getElementById('adminMask').style.display = 'flex';
-      document.getElementById('adminUser').focus();
-    }
-
-    function closeAdminModal(){
-      document.getElementById('adminMask').style.display = 'none';
-      state.pendingAdminAction = null;
-    }
-
-    function maskClose(e){
-      closeAdminModal();
-    }
-
-    function adminLogin(){
-      const u = String(document.getElementById('adminUser').value || '').trim();
-      const p = String(document.getElementById('adminPass').value || '').trim();
-
-      if(u === __ADMIN_USER && p === __ADMIN_PASS){
-        state.isAdmin = true;
-        document.getElementById('adminBadge').classList.add('on');
-        closeAdminModal();
-        const act = state.pendingAdminAction;
-        state.pendingAdminAction = null;
-        runAdminAction(act);
-      }else{
-        Swal.fire({icon:'error', title:'ไม่สำเร็จ', text:'ข้อมูลผู้ดูแลระบบไม่ถูกต้อง'});
-      }
-    }
-
-    async function runAdminAction(action){
-      if(action === 'test'){
-        await testConnection();
-        return;
-      }
-      if(action === 'excel'){
-        await openExcel();
-        return;
-      }
-      if(action === 'report'){
-        await openReport();
-        return;
-      }
-    }
-
-    async function testConnection(){
-      Swal.showLoading();
-      const r = await callApi("getDashboard");
-      Swal.close();
-      if(r && r.ok) await Swal.fire({icon:'success', title:'เชื่อมต่อสำเร็จ ✅', text:'API พร้อมใช้งาน'});
-      else await Swal.fire({icon:'error', title:'เชื่อมต่อไม่สำเร็จ', text: r?.message || 'เรียก API ไม่ได้'});
-    }
-
-    async function openExcel(){
-      const res = await callApi("getExportExcelUrl");
-      const url = res?.data?.url;
-      if(!url){
-        await Swal.fire({icon:'error', title:'ไม่สำเร็จ', text: res?.message || 'ไม่พบลิงก์ส่งออก Excel'});
-        return;
-      }
-      window.open(url, "_blank");
-    }
-
-    async function openReport(){
-      document.getElementById('reportCard').style.display = 'block';
-      window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'});
-
-      Swal.showLoading();
-      const res = await callApi("listReservations");
-      Swal.close();
-
-      if(!res || !res.ok){
-        await Swal.fire({icon:'error', title:'โหลดรายงานไม่สำเร็จ', text: res?.message || 'ไม่สามารถติดต่อ API'});
-        return;
-      }
-      state.reservations = res.data || [];
-      renderReport();
-      renderPublicList();
-    }
-
-    function hideReport(){
-      document.getElementById('reportCard').style.display = 'none';
-      window.scrollTo({top: 0, behavior:'smooth'});
-    }
-
-    function renderReport(){
-      const q = (document.getElementById('q').value || '').trim().toLowerCase();
-      const rows = (state.reservations || []).filter(r=>{
-        if(!q) return true;
-        const s = [
-          r.CreatedAt, r.ResvID, r.FullName, r.Major, r.Faculty, r.Phone,
-          r.TypeName, r.RoomTypeID, r.Status
-        ].map(x=>String(x||'').toLowerCase()).join(' ');
-        return s.includes(q);
-      });
-
-      const tb = document.getElementById('reportBody');
-      tb.innerHTML = rows.map(r=>`
-        <tr>
-          <td>${escapeHtml(r.CreatedAt)}</td>
-          <td><b>${escapeHtml(r.ResvID)}</b></td>
-          <td>${escapeHtml(r.FullName)}</td>
-          <td>${escapeHtml(r.Major)}</td>
-          <td>${escapeHtml(r.Faculty)}</td>
-          <td>${escapeHtml(r.Phone)}</td>
-          <td>${escapeHtml(normalizeTypeName(r.TypeName))}</td>
-          <td>${fmtMoney(r.PricePerTerm||0)}</td>
-          <td>${String(r.Status)==='BOOKED'
-            ? '<span class="pill ok">✅ BOOKED</span>'
-            : '<span class="pill no">⛔ CANCELLED</span>'}
-          </td>
-        </tr>
-      `).join('') || `<tr><td colspan="9" class="muted">ไม่พบข้อมูล</td></tr>`;
-    }
-
-    // init
-    setApiBadge();
-    refreshAll();
-  </script>
-</body>
-</html>
+async function sessionView(session) {
+  $('workspace').hidden=true;$('staff').hidden=true;$('student').hidden=true;
+  $('login').hidden=Boolean(session);$('logout').hidden=!session;
+  $('accountName').hidden=true;showPhoto('accountPhoto',null);
+  if(!session){clearContract();$('historyYears').replaceChildren();$('historySummary').textContent='';records=[];visible=[];$('notice').textContent='';return;}
+  const profile=await api('profile');
+  role=profile.role;
+  $('signedInName').textContent=profile.full_name||'—';
+  $('signedInRole').textContent=role==='staff'?'ผู้ดูแลระบบ · Admin':'นักศึกษา · Student';
+  $('accountName').hidden=false;showPhoto('accountPhoto',profile.photo);
+  $(role==='staff'?'staffSidebar':'studentSidebar').prepend($('yearPanel'));
+  if(role==='staff') showStaffPanel('reportPanel');
+  else{
+    const history=await api('student_history');
+    $('year').value=history.current_year;
+    showStudentPanel('contractPanel');
+    await refresh();renderHistory(history);
+    $('workspace').hidden=false;$('student').hidden=false;return;
+  }
+  await refresh();
+  $('workspace').hidden=false;$('staff').hidden=role!=='staff';$('student').hidden=role!=='student';
+}
+bind('loginForm',async(data,form)=>{
+  const {data:auth,error}=await db.auth.signInWithPassword(data);
+  if(error) throw Error('เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน');
+  form.reset();await sessionView(auth.session);
+});
+$('logout').onclick=()=>run(async()=>{
+  const {error}=await db.auth.signOut();if(error) throw error;await sessionView(null);
+},$('logout'));
+run(async()=>{
+  if(!projectUrl.startsWith('https://')||publicKey.startsWith('YOUR_')) throw Error('กรุณาตั้งค่า URL และ Publishable Key ของ Supabase ก่อนเปิดใช้งาน');
+  db=window.supabase.createClient(projectUrl,publicKey);
+  const {data,error}=await db.auth.getSession();if(error) throw error;
+  await sessionView(data.session);
+});
+</script></body></html>
