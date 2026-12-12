@@ -37,7 +37,7 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
   .staff-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));align-items:stretch}
 #stats>div{min-width:0}
 #filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
 #filters label,#filters input,#filters select{width:100%;min-width:0}
@@ -79,6 +79,16 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 @media(max-width:600px){header{flex-wrap:wrap}.account-bar{flex-wrap:wrap}}
 .contract-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;min-width:0;width:100%;margin:0;border:1px solid #dce6df;border-radius:12px;padding:14px}
 .contract-fields legend{font-weight:700}.contract-fields input,.contract-fields select{width:100%;min-width:0}
+.contract-print-photo{float:right;width:85px;height:105px;object-fit:cover}
+.contract-signature{margin-top:20px;break-inside:avoid;text-align:center}.contract-signature p{margin:3px 0}#contractWitnesses{width:100%}.contract-preserve{white-space:pre-wrap}
+#contractPrintBody h3{break-after:avoid}
+@media print{
+  body>*:not(#contractPrintDialog){display:none!important}
+  #contractPrintDialog[open]{position:static;display:block;max-height:none;max-width:none;width:auto;margin:0;border:0;padding:0;overflow:visible}
+  #contractPrintDialog .actions{display:none}
+  #contractPrintDialog::backdrop{background:transparent}
+  @page{size:A4;margin:17mm}
+}
 </style></head>
 <body>
 <header><div><h1>ระบบทุนการศึกษาต่อเนื่อง</h1><p>กองพัฒนานักศึกษา · มหาวิทยาลัยราชภัฏพระนครศรีอยุธยา</p></div><div class="account-bar"><img id="accountPhoto" class="student-photo" alt="" hidden>
@@ -89,20 +99,52 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 <section id="login" hidden><h2>เข้าสู่ระบบ</h2><form id="loginForm">
 <label>อีเมล<input required type="email" autocomplete="username" name="email"></label>
 <label>รหัสผ่าน<input required name="password" type="password" autocomplete="current-password"></label>
-<button>เข้าสู่ระบบ</button></form></section>
+<button>เข้าสู่ระบบ</button></form>
+<details id="forgotPassword"><summary>ลืมรหัสผ่าน</summary>
+<form id="forgotPasswordForm"><label>อีเมลที่ใช้เข้าสู่ระบบ<input required type="email" name="email" autocomplete="email"></label><button>ส่งลิงก์ตั้งรหัสผ่านใหม่</button></form>
+</details>
+<p>นักศึกษาทุนเข้าใช้ครั้งแรกด้วยอีเมลรหัสนักศึกษา@aru.ac.th และใช้รหัสนักศึกษาเป็นรหัสผ่านเริ่มต้น</p></section>
+<section id="passwordSetup" hidden><h2>ตั้งรหัสผ่านใหม่</h2>
+<form id="newPassword"><label>รหัสผ่านใหม่ (อย่างน้อย 12 ตัวอักษร)<input required type="password" name="password" minlength="12" autocomplete="new-password"></label>
+<label>ยืนยันรหัสผ่านใหม่<input required type="password" name="confirmation" minlength="12" autocomplete="new-password"></label>
+<button>บันทึกรหัสผ่านใหม่</button></form></section>
 <div id="workspace" hidden>
 <section id="yearPanel"><div class="actions"><label>ปีการศึกษา<input id="year" type="number" value="2569" min="2500" max="2800" required></label><button id="reload" class="secondary">แสดงข้อมูล</button></div></section>
 <div id="staff" class="staff-layout" hidden>
 <aside id="staffSidebar" class="staff-sidebar">
 <nav id="staffNav" class="staff-nav" aria-label="เมนูจัดการทุน">
+<button type="button" data-panel="contractConfirmPanel" aria-controls="contractConfirmPanel">ยืนยันข้อมูลทำสัญญาทุน</button>
+<button type="button" data-panel="contractPrintSettingsPanel" aria-controls="contractPrintSettingsPanel">ตั้งค่าหน้าพิมพ์และผู้ลงนาม</button>
 <button type="button" data-panel="contractExportPanel" aria-controls="contractExportPanel">ส่งออกข้อมูลทำสัญญาทุน</button>
 <button type="button" data-panel="reportPanel" aria-controls="reportPanel" aria-current="true">รายชื่อนักศึกษาและรายงาน</button>
 <button type="button" data-panel="rosterPanel" aria-controls="rosterPanel">กำหนดรายชื่อผู้รับทุน</button>
+<button type="button" data-panel="programTermsPanel" aria-controls="programTermsPanel">จัดการหลักสูตรและค่าบำรุง</button>
 <button type="button" data-panel="typesPanel" aria-controls="typesPanel">จัดการประเภททุน</button>
 <button type="button" data-panel="rulesPanel" aria-controls="rulesPanel">เกณฑ์กิจกรรมและข้อยกเว้นรายปี</button>
 <button type="button" data-panel="importPanel" aria-controls="importPanel">นำเข้ากิจกรรมเป็นกลุ่ม</button>
+<button type="button" data-panel="authHistoryPanel" aria-controls="authHistoryPanel">ประวัติการเข้าสู่ระบบและรหัสผ่าน</button>
 </nav></aside>
 <div class="staff-content">
+<section id="authHistoryPanel" hidden><h2>ประวัติการเข้าสู่ระบบและรหัสผ่าน</h2>
+<form id="authFilters">
+<label>รหัสนักศึกษา ชื่อ–สกุล หรืออีเมล<input name="query" type="search"></label>
+<label>บทบาท<select name="role"><option value="">ทั้งหมด</option><option value="student">นักศึกษา</option><option value="staff">ผู้ดูแลระบบ</option></select></label>
+<label>รายการ<select name="event"><option value="">ทั้งหมด</option><option value="login">เข้าสู่ระบบ</option><option value="password_change">เปลี่ยนรหัสผ่าน</option></select></label>
+<label>ตั้งแต่วันที่<input type="date" name="from"></label><label>ถึงวันที่<input type="date" name="to"></label>
+<button>ค้นหา / โหลดล่าสุด</button>
+</form>
+<h3>สถานะบัญชี</h3>
+<div class="table"><table><thead><tr><th>รหัสนักศึกษา</th><th>ชื่อ–สกุล</th><th>อีเมล</th><th>บทบาท</th><th>สถานะรหัสผ่าน</th><th>เปลี่ยนล่าสุด</th><th>จัดการ</th></tr></thead><tbody id="authAccounts"></tbody></table></div>
+<h3>ประวัติตามตัวกรอง (สูงสุด 200 รายการ)</h3>
+<div class="table"><table><thead><tr><th>รหัสนักศึกษา</th><th>ชื่อ–สกุล</th><th>อีเมล</th><th>วันและเวลา</th><th>รายการ</th></tr></thead><tbody id="authEvents"></tbody></table></div>
+<dialog id="adminPasswordDialog">
+<h2>ตั้งรหัสผ่านให้นักศึกษา</h2><p id="adminPasswordTarget"></p><p id="adminPasswordError" role="alert"></p>
+<form id="adminPasswordForm">
+<label>รหัสผ่านใหม่ (อย่างน้อย 12 ตัวอักษร)<input required minlength="12" type="password" name="password" autocomplete="new-password"></label>
+<label>ยืนยันรหัสผ่านใหม่<input required minlength="12" type="password" name="confirmation" autocomplete="new-password"></label>
+<button>ตั้งรหัสผ่านใหม่</button><button type="button" class="secondary" id="cancelAdminPassword">ยกเลิก</button>
+</form></dialog>
+</section>
 <section id="rosterPanel" hidden><h2>กำหนดรายชื่อผู้รับทุน</h2>
 <form id="assign"><label>ประเภททุน<select name="kind" required></select></label>
 <label>รหัสนักศึกษา (คั่นด้วยบรรทัดใหม่หรือจุลภาค)<textarea required name="codes" rows="3"></textarea></label>
@@ -113,12 +155,23 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 <p id="rosterCount" class="summary-line"></p>
 <div class="table responsive-table roster-table"><table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">นักศึกษา</th><th scope="col" role="columnheader">ประเภททุน</th><th scope="col" role="columnheader">จัดการรายชื่อ</th></tr></thead><tbody role="rowgroup" id="rosterRows"></tbody></table></div>
 </section>
+<section id="programTermsPanel" hidden><h2>จัดการหลักสูตรและค่าบำรุง</h2>
+<label>คณะและสาขาวิชา<select id="programTermsChoice"></select></label>
+<form id="programTermsForm" hidden>
+<label>ระยะเวลาหลักสูตร (ปี)<input name="duration_years" type="number" min="1" max="12" step="1" required></label>
+<label>ค่าบำรุงการศึกษาแบบเหมาจ่ายต่อภาคเรียน (บาท)<input name="semester_fee" type="number" min="0" max="9999999999.99" step=".01"></label>
+<button>บันทึกหลักสูตร</button></form>
+<p>หลักสูตรเริ่มต้นที่ 4 ปี เว้นค่าบำรุงว่างได้หากยังไม่ได้กำหนด</p>
+</section>
 <section id="typesPanel" hidden><h2>จัดการประเภททุน</h2>
 <label>เลือกประเภททุน<select id="editScholarshipType"></select></label>
 <form id="scholarshipType">
 <label>รหัสประเภททุน<input name="code" required pattern="[a-z][a-z0-9_]{1,39}" maxlength="40" placeholder="smart_idol"></label>
 <label>ชื่อประเภททุน<input name="name" required maxlength="180"></label>
 <label>GPAX ขั้นต่ำ<input name="min_gpax" type="number" min="0" max="4" step=".01"></label>
+<label style="width:100%">ขอบเขตทุน / ลักษณะทุนที่ได้รับ<textarea name="benefit_description" maxlength="2000" rows="2"></textarea></label>
+<label>จำนวนร้อยละที่ได้รับ<input type="number" name="benefit_percent" min="0" max="100" step=".01"></label>
+<label>เข้าร่วมกิจกรรมตลอดหลักสูตรไม่น้อยกว่า (ชั่วโมง)<input type="number" name="curriculum_activity_hours" min="0" max="999999.99" step=".01"></label>
 <label style="width:100%">เงื่อนไขเพิ่มเติมสำหรับสัญญาทุน<textarea name="conditions" maxlength="4000" rows="4"></textarea></label>
 <div class="table" style="width:100%"><table><thead><tr><th>ชั้นปี</th><th>ชั่วโมงในช่วงประเมิน</th><th>หรือชั่วโมงสะสม</th><th>ช่วงประเมิน</th></tr></thead><tbody id="typeThresholds"></tbody></table></div>
 <p style="width:100%">เว้น GPAX หรือชั่วโมงทั้งสองช่องของชั้นปีนั้นได้หากไม่ใช้เกณฑ์ด้านนั้น เกณฑ์หลักมีผลกับทุกปีที่ไม่ได้ตั้งข้อยกเว้นไว้ เงื่อนไขเพิ่มเติมจะแสดงในข้อมูลทำสัญญาและ Excel</p>
@@ -137,6 +190,44 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 <p>เลือกปีการศึกษา แล้วอัปโหลด CSV หนึ่งแถวต่อกิจกรรมต่อคน ใช้วันที่ ค.ศ. รูปแบบ YYYY-MM-DD และระบุภาคเรียน 1 หรือ 2</p>
 <form id="importActivities"><label>ไฟล์กิจกรรม CSV<input name="file" type="file" accept=".csv,text/csv" required></label>
 <button>นำเข้ากิจกรรม</button><a download href="activity_import_template.csv">ดาวน์โหลดแบบฟอร์มตัวอย่าง CSV</a></form>
+</section>
+<section id="contractConfirmPanel" hidden>
+<h2>ยืนยันข้อมูลทำสัญญาทุน</h2>
+<div class="filters">
+<label>ค้นหารหัสนักศึกษา ชื่อ หรือผู้ปกครอง<input id="contractSearch" type="search"></label>
+<label>ประเภททุน<select id="contractTypeFilter"></select></label>
+<label>ชั้นปี<select id="contractLevelFilter"></select></label>
+<label>คณะ<select id="contractFacultyFilter"></select></label>
+<label>สาขาวิชา<select id="contractMajorFilter"></select></label>
+<label>สถานะข้อมูล<select id="contractFilter">
+<option value="all">สัญญาทั้งหมด</option><option value="guardian">มีข้อมูลผู้ปกครองและยังไม่ยืนยัน</option>
+<option value="ready">พร้อมยืนยัน</option><option value="pending">ยังไม่ยืนยันทั้งหมด</option>
+<option value="confirmed">ยืนยันข้อมูลแล้ว</option><option value="signed">อัปโหลดสัญญาแล้ว</option></select></label>
+</div>
+<div class="actions"><label class="check"><input id="selectAllContracts" type="checkbox">เลือกทั้งหมดที่พร้อมยืนยันตามผลกรอง</label>
+<button id="confirmSelectedContracts" type="button" disabled>ยืนยันรายการที่เลือก</button></div>
+<p id="contractQueueCount" role="status"></p>
+<div class="table responsive-table"><table><thead><tr><th>เลือก</th><th>นักศึกษา</th><th>ประเภททุน</th>
+<th>ผู้ปกครอง</th><th>สถานะสัญญา</th><th>ดำเนินการ</th></tr></thead><tbody id="contractQueueRows"></tbody></table></div>
+</section>
+<section id="contractPrintSettingsPanel" hidden>
+<h2>ตั้งค่าหน้าพิมพ์และผู้ลงนาม</h2>
+<form id="printSettingsSearch">
+<label>ปีการศึกษา<input required name="year" type="number" min="2500" max="2800"></label>
+<label>ประเภททุน<select required name="kind"></select></label>
+<button>โหลดการตั้งค่า</button>
+</form>
+<form id="printSettingsForm" hidden>
+<label>ชื่อ–สกุลผู้มีอำนาจลงนามแทนผู้ให้ทุน<input required name="grantor_name" maxlength="180"></label>
+<label>ตำแหน่งผู้ลงนามแทนผู้ให้ทุน<input required name="grantor_title" maxlength="180"></label>
+<label>ชื่อฟอนต์ที่ติดตั้งในเครื่อง<input name="font" maxlength="100" placeholder="TH Sarabun New"></label>
+<label>ขนาดตัวอักษร (pt)<input required name="font_size" type="number" min="10" max="24" step="1"></label>
+<label>ระยะบรรทัด<select name="spacing"><option>1.2</option><option>1.4</option><option>1.6</option><option>1.8</option></select></label>
+<label>การจัดแนวเนื้อหา<select name="alignment"><option value="start">ชิดซ้าย</option><option value="justify">ชิดสองขอบ</option></select></label>
+<fieldset id="contractWitnesses"><legend>พยาน</legend><div id="contractWitnessRows"></div>
+<button type="button" class="secondary" id="addContractWitness">เพิ่มพยาน</button></fieldset>
+<button>บันทึกการตั้งค่า</button>
+</form>
 </section>
 <section id="contractExportPanel" hidden>
 <h2>ส่งออกข้อมูลทำสัญญาทุน</h2>
@@ -157,8 +248,17 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 <button type="button" data-panel="contractPanel" aria-controls="contractPanel" aria-current="true">ข้อมูลทำสัญญาทุน</button>
 <button type="button" data-panel="guardianPanel" aria-controls="guardianPanel">กรอกข้อมูลผู้ปกครอง</button>
 <button type="button" data-panel="historyPanel" aria-controls="historyPanel">ข้อมูลการรับทุนการศึกษา</button>
+<button type="button" data-panel="studentPasswordPanel" aria-controls="studentPasswordPanel">เปลี่ยนรหัสผ่าน</button>
 </nav></aside>
-<div class="staff-content"><section id="guardianPanel" hidden>
+<div class="staff-content"><section id="studentPasswordPanel" hidden><h2>เปลี่ยนรหัสผ่าน</h2>
+<form id="changeStudentPassword">
+<label>ยืนยันอีเมลที่ใช้เข้าสู่ระบบ<input required type="email" name="email" autocomplete="username" aria-describedby="studentAccountEmail"></label>
+<small id="studentAccountEmail"></small>
+<label>รหัสผ่านปัจจุบัน<input required type="password" name="current" autocomplete="current-password"></label>
+<label>รหัสผ่านใหม่ (อย่างน้อย 12 ตัวอักษร)<input required type="password" name="password" minlength="12" autocomplete="new-password"></label>
+<label>ยืนยันรหัสผ่านใหม่<input required type="password" name="confirmation" minlength="12" autocomplete="new-password"></label>
+<button>เปลี่ยนรหัสผ่าน</button></form></section>
+<section id="guardianPanel" hidden>
 <h2>กรอกข้อมูลผู้ปกครอง</h2><p id="guardianLock" role="status" hidden></p>
 <form id="guardian" hidden>
 <label>ชื่อ–สกุลผู้ปกครองผู้ลงนาม<input name="name" maxlength="160" required></label>
@@ -182,7 +282,7 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 </fieldset>
 <button id="saveGuardianContract">บันทึกข้อมูลผู้ปกครอง</button></form></section>
 <section id="contractPanel">
-<h2>ข้อมูลทำสัญญาทุน</h2><p id="contractStatus" role="status"></p><p id="contractConditions" style="white-space:pre-wrap" hidden></p><p id="studentLegacyAddress" hidden></p>
+<h2>ข้อมูลทำสัญญาทุน</h2><p id="contractStatus" role="status"></p><button id="printStudentContract" type="button" hidden>พิมพ์สัญญาทุน</button><p id="contractConditions" style="white-space:pre-wrap" hidden></p><p id="studentLegacyAddress" hidden></p>
 <form id="contractForm" hidden>
 <fieldset id="studentContractFields" class="contract-fields"><legend>ข้อมูลนักศึกษาและที่อยู่ตามทะเบียนบ้าน</legend>
 <label>เลขบัตรประชาชน<input name="student_id_number" inputmode="numeric" maxlength="13" pattern="[0-9]{13}" required></label>
@@ -238,6 +338,16 @@ input[type=number]{width:125px}button{background:#17614f;color:white;border-colo
 <div id="entries"></div>
 <form id="finalize"><label class="check"><input name="final" type="checkbox"><span id="finalizeLabel">ยืนยันยอดกิจกรรมครบทั้งปี</span></label><button>บันทึกผลกิจกรรม</button></form>
 </section></div></dialog>
+<dialog id="contractScanDialog">
+<h2>ยืนยันสัญญาและอัปโหลดสัญญา</h2><p id="contractScanTarget"></p>
+<p id="contractScanError" role="alert"></p>
+<form id="contractScanForm">
+<label>ไฟล์สัญญาที่ลงนามแล้ว (PDF ไม่เกิน 5 MB)<input name="scan" type="file" accept=".pdf,application/pdf" required></label>
+<button>ยืนยันและอัปโหลด</button><button type="button" id="cancelContractScan" class="secondary">ยกเลิก</button>
+</form></dialog>
+<dialog id="contractPrintDialog"><div class="actions"><button id="printContractNow" type="button">พิมพ์ / บันทึก PDF</button>
+<button id="closeContractPrint" type="button" class="secondary">ปิด</button></div>
+<article id="contractPrintBody"></article></dialog>
 <script>
 'use strict';
 const projectUrl = 'https://uykuqjclrurlncdsfyst.supabase.co';
@@ -250,8 +360,15 @@ const studyStates={active:'กำลังศึกษา',dismissed:'คัด�
 const outcomes={pass:'ผ่าน',fail:'ไม่ผ่าน',pending:'รอสรุป'};
 const gradeOutcomes={...outcomes,pending:'รอผลการเรียน'};
 const nextStates={...states,active:'รับทุนการศึกษาปีการศึกษาถัดไป',completed:'ครบปีการศึกษา'};
+const adminFundStates={...states,pending:'รอพิจารณา'};
+function adminFundStatus(row){
+  if(!row.kind||row.status==='revoked') return row.status;
+  if(row.has_award&&row.status==='active'&&Number(row.award_level??row.year_level)===1) return 'active';
+  if(row.gpa_result==='fail'||row.hours_result==='fail') return 'suspended';
+  return row.gpa_result==='pass'&&row.hours_result==='pass'?'active':'pending';
+}
 function displayNextStatus(row){
-  return row.kind&&row.status==='active'&&Number(row.award_level??row.year_level)===4?'completed':row.next_status;
+  return row.kind&&(role==='staff'?adminFundStatus(row):row.status)==='active'&&Number(row.award_level??row.year_level)===4?'completed':row.next_status;
 }
 function nextStatusLabel(row,year){
   const status=displayNextStatus(row);
@@ -294,12 +411,15 @@ function bind(id,action) {
   });
 }
 function describe(row,includeGuardian=true) {
-  const reasons=[row.suspended_gpa?'เกรดเฉลี่ยต่ำกว่าเกณฑ์':'',row.suspended_hours?'ชั่วโมงกิจกรรมต่ำกว่าเกณฑ์':''].filter(Boolean).join(' และ ');
+  const fundStatus=role==='staff'?adminFundStatus(row):row.status;
+  const reasons=role==='staff'
+    ? [row.gpa_result==='fail'?'ผลการเรียนไม่ผ่าน':'',row.hours_result==='fail'?'กิจกรรมไม่ผ่าน':''].filter(Boolean).join(' และ ')
+    : [row.suspended_gpa?'เกรดเฉลี่ยต่ำกว่าเกณฑ์':'',row.suspended_hours?'ชั่วโมงกิจกรรมต่ำกว่าเกณฑ์':''].filter(Boolean).join(' และ ');
   return [
     row.student_code+' · '+row.full_name,
     'ชั้นปี '+(row.year_level??'—')+' · '+row.major+' · '+row.faculty,
-    (kinds[row.kind]||'ยังไม่ได้กำหนดทุน')+' · '+states[row.status],
-    row.status==='suspended'?'ผลการประเมินปี '+(schoolYear-1)+' · '+reasons:'',
+    (kinds[row.kind]||'ยังไม่ได้กำหนดทุน')+' · '+(role==='staff'?adminFundStates:states)[fundStatus],
+    fundStatus==='suspended'&&reasons?'ผลการประเมินปี '+(role==='staff'?schoolYear:schoolYear-1)+' · '+reasons:'',
     'สถานะการศึกษา '+studyStates[row.study_status]+(row.study_reason?' · '+row.study_reason:''),
     displayNextStatus(row)==='completed'?nextStatusLabel(row,schoolYear):
       row.next_status?'ผลประเมินปี '+(schoolYear+1)+' · '+nextStatusLabel(row,schoolYear):'',
@@ -310,7 +430,7 @@ function describe(row,includeGuardian=true) {
 }
 const filterSpec={
   kind:['ประเภททุน',kinds],year_level:['ชั้นปี'],major:['สาขาวิชา'],faculty:['คณะ'],
-  gpa_result:['ผลการเรียน',gradeOutcomes],hours_result:['ผลการทำกิจกรรม',outcomes],status:['สถานะทุน',states],study_status:['สถานะการศึกษา',studyStates],next_status:['ทุนปีถัดไป',nextStates]
+  gpa_result:['ผลการเรียน',gradeOutcomes],hours_result:['ผลการทำกิจกรรม',outcomes],status:['สถานะทุน',adminFundStates],study_status:['สถานะการศึกษา',studyStates],next_status:['ทุนปีถัดไป',nextStates]
 };
 const search=node('input');search.placeholder='ค้นหาชื่อหรือรหัสนักศึกษา';search.setAttribute('aria-label',search.placeholder);
 $('filters').append(search);
@@ -341,7 +461,7 @@ function labelTableRow(row, bodyId){
 function renderTable() {
   const term=search.value.trim().toLowerCase();
   visible=records.filter(row=>(row.student_code+' '+row.full_name).toLowerCase().includes(term)&&
-    Object.keys(filterSpec).every(key=>!$('filter_'+key).value||$('filter_'+key).value===(key==='next_status'?displayNextStatus(row):row[key])));
+    Object.keys(filterSpec).every(key=>!$('filter_'+key).value||$('filter_'+key).value===(key==='next_status'?displayNextStatus(row):key==='status'?adminFundStatus(row):row[key])));
   const pages=Math.max(1,Math.ceil(visible.length/perPage));
   page=Math.min(page,pages-1);
   $('count').textContent='พบ '+visible.length+' รายการ';
@@ -350,7 +470,8 @@ function renderTable() {
   $('rows').replaceChildren(...visible.slice(page*perPage,(page+1)*perPage).map(row=>{
     const tr=node('tr'),person=node('td',row.student_code),faculty=node('td',row.faculty);
     person.append(node('small',row.full_name));faculty.append(node('small','ชั้นปี '+(row.year_level??'—')+' · '+row.major));
-    const status=node('td');status.append(node('span',states[row.status],'badge '+row.status));
+    const fundStatus=adminFundStatus(row);
+    const status=node('td');status.append(node('span',adminFundStates[fundStatus],'badge result-badge '+fundStatus));
     const action=node('td'),button=node('button','เปิดข้อมูล','secondary');
     button.onclick=()=>run(()=>openDetail(row.id),button);action.append(button);
     tr.append(person,faculty,node('td',kinds[row.kind]||'—'),
@@ -407,18 +528,21 @@ async function refresh() {
     }
     $('stats').replaceChildren(...[
       ['นักศึกษาทั้งหมด',records.length],
-      ['นักศึกษาที่รับทุนทั้งหมด',records.filter(row=>row.status==='active').length],
-      ['นักศึกษาที่ถูกระงับทุน',records.filter(row=>row.status==='suspended').length],
-      ['นักศึกษาที่ถูกเพิกถอนทุน',records.filter(row=>row.status==='revoked').length]
+      ['นักศึกษาที่รับทุนทั้งหมด',records.filter(row=>adminFundStatus(row)==='active').length],
+      ['นักศึกษาที่รอพิจารณา',records.filter(row=>adminFundStatus(row)==='pending').length],
+      ['นักศึกษาที่ถูกระงับทุน',records.filter(row=>adminFundStatus(row)==='suspended').length],
+      ['นักศึกษาที่ถูกเพิกถอนทุน',records.filter(row=>adminFundStatus(row)==='revoked').length]
     ].map(([label,total])=>{const card=node('div',label);card.append(node('strong',total));return card;}));
     renderTable();renderRoster();
+    options($('contractTypeFilter'),kinds,'ประเภททุนทั้งหมด');
+    if(!$('contractConfirmPanel').hidden) await loadContractQueue(year);
   } else {
     const row=records[0],form=$('guardian');
     $('studentInfoYear').textContent='ปี '+year;
     $('studentInfo').replaceChildren(...(row?describe(row,false):[node('p','ปีการศึกษานี้ไม่มีรายชื่อรับทุน')]));
-    form.hidden=row?.status!=='active'||Boolean(row?.guardian_confirmed_at);
-    $('guardianLock').hidden=!row?.guardian_confirmed_at;
-    $('guardianLock').textContent=row?.guardian_confirmed_at
+    form.hidden=row?.status!=='active'||Boolean(row?.guardian_confirmed_at||row?.contract_confirmed_at);
+    $('guardianLock').hidden=!(row?.guardian_confirmed_at||row?.contract_confirmed_at);
+    $('guardianLock').textContent=row?.contract_confirmed_at?'ยืนยันข้อมูลทำสัญญาทุนแล้ว · ข้อมูลผู้ปกครองถูกล็อก':row?.guardian_confirmed_at
       ? 'ผู้ปกครองผู้ลงนาม '+row.guardian_name+' · ผู้ดูแลยืนยันแล้วเมื่อ '+thaiDateTime(row.guardian_confirmed_at)+' ข้อมูลถูกล็อกแล้ว' : '';
     form.elements.name.value=row?.guardian_name||'';form.elements.relationship.value=row?.relationship||'';
     form.elements.kinship.value=row?.kinship||'';form.elements.parents_unavailable.checked=row?.relationship==='relative';
@@ -539,7 +663,7 @@ function applyScholarshipTypes(types){
 function showScholarshipType(){
   const form=$('scholarshipType'),type=typeRecords.find(row=>row.code===$('editScholarshipType').value);
   form.reset();
-  for(const key of ['code','name','min_gpax','conditions']) form.elements[key].value=type?.[key]??'';
+  for(const key of ['code','name','min_gpax','conditions','benefit_description','benefit_percent','curriculum_activity_hours']) form.elements[key].value=type?.[key]??'';
   form.elements.code.readOnly=Boolean(type);
   for(const level of typeLevels){
     form.elements['period'+level].value=type?.period_hours[level-1]??'';
@@ -553,7 +677,7 @@ bind('scholarshipType',async data=>{
   if(edit&&!confirm('แก้เกณฑ์หลักของทุนนี้? ผลประเมินของปีที่ใช้เกณฑ์หลักอาจเปลี่ยน')) return;
   const optional=value=>value===''?null:Number(value);
   await api('save_scholarship_type',{
-    code:data.code.trim(),name:data.name,conditions:data.conditions,edit,min_gpax:optional(data.min_gpax),
+    code:data.code.trim(),name:data.name,conditions:data.conditions,benefit_description:data.benefit_description,benefit_percent:data.benefit_percent,curriculum_activity_hours:data.curriculum_activity_hours,edit,min_gpax:optional(data.min_gpax),
     period_hours:typeLevels.map(level=>optional(data['period'+level])),
     cumulative_hours:typeLevels.map(level=>optional(data['cumulative'+level])),
     first_semester:typeLevels.map(level=>data['scope'+level]==='first')
@@ -654,7 +778,7 @@ $('export').onclick=()=>{
   const quote=value=>{const cell=String(value??'');return '"'+(/^[\s]*[=+\-@\t\r\n]/u.test(cell)?"'":'')+cell.replaceAll('"','""')+'"';};
   const values=[['ปีการศึกษา','รหัสนักศึกษา','ชื่อ–สกุล','ชั้นปี','สาขาวิชา','คณะ','ทุน','GPA 1','GPA 2','GPAX ประจำปี','ผลการเรียน','ชั่วโมงกิจกรรม','เกณฑ์ชั่วโมง','ผลกิจกรรม','ชั่วโมงสะสม','จำนวนกิจกรรม','สถานะทุน','สถานะการศึกษา','เหตุผล','สถานะทุนปีถัดไป','ผู้ปกครอง','ความเกี่ยวข้อง'],
     ...visible.filter(row=>row.kind).map(r=>[schoolYear,r.student_code,r.full_name,r.year_level,r.major,r.faculty,kinds[r.kind],
-      r.gpa1,r.gpa2,r.annual_gpa,gradeOutcomes[r.gpa_result],r.total_hours,r.required_hours,outcomes[r.hours_result],r.cumulative_hours,r.activity_count,states[r.status],studyStates[r.study_status],r.study_reason,nextStatusLabel(r,schoolYear),r.guardian_name,r.kinship||kin[r.relationship]])];
+      r.gpa1,r.gpa2,r.annual_gpa,gradeOutcomes[r.gpa_result],r.total_hours,r.required_hours,outcomes[r.hours_result],r.cumulative_hours,r.activity_count,adminFundStates[adminFundStatus(r)],studyStates[r.study_status],r.study_reason,nextStatusLabel(r,schoolYear),r.guardian_name,r.kinship||kin[r.relationship]])];
   const url=URL.createObjectURL(new Blob(['\uFEFF'+values.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const link=node('a');link.href=url;link.download='ARU-scholarships-'+schoolYear+'.csv';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -745,6 +869,32 @@ function setupMenu(navId){
   for(const button of buttons) button.addEventListener('click',()=>showPanel(button.dataset.panel));
   return showPanel;
 }
+let programTerms=[];
+function renderProgramTerms(){
+  const choice=$('programTermsChoice').value;
+  const row=choice===''?null:programTerms[Number(choice)];
+  const form=$('programTermsForm');
+  form.hidden=!row;
+  if(row){
+    form.elements.duration_years.value=row.duration_years;
+    form.elements.semester_fee.value=row.semester_fee??'';
+  }
+}
+$('programTermsChoice').onchange=renderProgramTerms;
+$('staffNav').querySelector('[data-panel="programTermsPanel"]').addEventListener('click',()=>run(async()=>{
+  $('programTermsChoice').replaceChildren();renderProgramTerms();
+  programTerms=await api('program_terms');
+  options($('programTermsChoice'),Object.fromEntries(programTerms.map((row,i)=>[i,[row.faculty,row.major].filter(Boolean).join(' · ')])),'เลือกหลักสูตร');
+}));
+bind('programTermsForm',async data=>{
+  const choice=$('programTermsChoice').value;
+  const row=choice===''?null:programTerms[Number(choice)];
+  if(!row) return;
+  await api('save_program_terms',{...data,faculty:row.faculty,major:row.major});
+  row.duration_years=Number(data.duration_years);
+  row.semester_fee=data.semester_fee===''?null:Number(data.semester_fee);
+  $('notice').textContent='บันทึกหลักสูตร '+row.major+' แล้ว';
+});
 const showStaffPanel=setupMenu('staffNav'),showStudentPanel=setupMenu('studentNav');
 $('studentNav').querySelector('[data-panel="historyPanel"]').addEventListener('click',()=>{
   run(async()=>{const history=await api('student_history');if(role==='student'&&!$('student').hidden) renderHistory(history);});
@@ -798,6 +948,7 @@ for(const person of ['student','guardian']){
   district.addEventListener('change',()=>updateAddressChildren(person,district.value));
 }
 function clearContract(){
+  $('printStudentContract').hidden=true;
   contractRequest++;
   contractYear=null;
   for(const id of ['contractForm','guardianContractForm']){
@@ -843,6 +994,12 @@ async function loadContract(year){
   clearContract();
   const version=contractRequest;
   const row=records[0];
+  if(row?.contract_confirmed_at){
+    $('contractStatus').textContent='ยืนยันข้อมูลทำสัญญาทุนแล้ว · พิมพ์สัญญาของปี '+year+' ได้';
+    $('printStudentContract').hidden=false;
+    contractYear=year;
+    return;
+  }
   if(row?.status!=='active'){
     $('contractStatus').textContent='กรอกข้อมูลทำสัญญาได้เฉพาะปีที่มีสถานะรับทุน';
     $('guardianContractStatus').textContent='กรอกข้อมูลผู้ปกครองได้เฉพาะปีที่มีสถานะรับทุน';
@@ -851,6 +1008,10 @@ async function loadContract(year){
   $('contractStatus').textContent='กำลังโหลดข้อมูลปี '+year;
   const [data]=await Promise.all([api('contract_get',{},year),loadAddressDirectory()]);
   if(version!==contractRequest||schoolYear!==year) return;
+  if(data.confirmed_at){
+    await refresh();
+    return;
+  }
   const form=$('contractForm'),guardianForm=$('guardianContractForm');
   for(const key of studentContractKeys) form.elements['student_'+key].value=data.student?.[key]??'';
   for(const key of guardianContractKeys) guardianForm.elements['guardian_'+key].value=data.guardian?.[key]??'';
@@ -899,12 +1060,12 @@ function makeContractWorkbook(rows){
   const addresses=['บ้านเลขที่','หมู่','ตำบล/แขวง','อำเภอ/เขต','จังหวัด'];
   const headers=['ปีการศึกษา','รหัสนักศึกษา','ชื่อ–สกุลนักศึกษา','คณะ','สาขาวิชา','ประเภททุน','เลขบัตรประชาชนนักศึกษา',
     'วันเดือนปีเกิดนักศึกษา (ค.ศ.)','อายุนักศึกษา (ปี)','วันออกบัตร (ค.ศ.)','วันบัตรหมดอายุ (ค.ศ.)','เบอร์โทรศัพท์นักศึกษา',...addresses.map(x=>x+'นักศึกษา'),'ชื่อ–สกุลผู้ปกครอง','ความเกี่ยวข้อง',
-    'เลขบัตรประชาชนผู้ปกครอง','วันเดือนปีเกิดผู้ปกครอง (ค.ศ.)','อายุผู้ปกครอง (ปี)','เบอร์โทรศัพท์ผู้ปกครอง',...addresses.map(x=>x+'ผู้ปกครอง'),'เงื่อนไขเพิ่มเติมของประเภททุน'];
+    'เลขบัตรประชาชนผู้ปกครอง','วันเดือนปีเกิดผู้ปกครอง (ค.ศ.)','อายุผู้ปกครอง (ปี)','เบอร์โทรศัพท์ผู้ปกครอง',...addresses.map(x=>x+'ผู้ปกครอง'),'เงื่อนไขเพิ่มเติมของประเภททุน','ระยะเวลาหลักสูตร (ปี)','ค่าบำรุงการศึกษาแบบเหมาจ่ายต่อภาคเรียน (บาท)','ขอบเขตทุน / ลักษณะทุนที่ได้รับ','จำนวนร้อยละที่ได้รับ','ชั่วโมงกิจกรรมขั้นต่ำตลอดหลักสูตร','วงเงินทุนสูงสุด (บาท)'];
   const sheetRows=[headers,...rows.map(row=>[
     row.year,row.student_code,row.full_name,row.faculty,row.major,kinds[row.kind],row.student.id_number,row.student.birth_date,row.age,
     row.student.card_issue_date,row.student.card_expiry_date,row.student.phone,
     ...addressKeys.map(key=>row.student[key]),row.guardian_name,row.kinship||kin[row.relationship],row.guardian.id_number,
-    row.guardian.birth_date,row.guardian_age,row.guardian.phone,...addressKeys.map(key=>row.guardian[key]),row.conditions
+    row.guardian.birth_date,row.guardian_age,row.guardian.phone,...addressKeys.map(key=>row.guardian[key]),row.conditions,row.duration_years,row.semester_fee,row.benefit_description,row.benefit_percent,row.curriculum_activity_hours,row.max_scholarship_amount
   ])];
   const sheet=sheetRows.map((row,index)=>'<row r="'+(index+1)+'">'+row.map(value=>
     typeof value==='number'?'<c><v>'+value+'</v></c>':'<c t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>'
@@ -959,16 +1120,357 @@ $('exportContract').onclick=()=>run(async()=>{
   status.textContent='ส่งออก '+rows.length+' รายการ · ปี '+year;
 },$('exportContract'));
 
+const networkContractClauses=["ข้อ 1 ประเภทและขอบเขตของทุน", "ผู้ให้ทุนตกลงยกเว้นค่าบำรุงการศึกษาแบบเหมาจ่ายสำหรับหลักสูตร 4 ปี ในภาคเรียนปกติตามสิทธิที่อนุมัติ ภายใต้ประกาศทุนที่ระบุในข้อ 2 การยกเว้นไม่ครอบคลุมภาคฤดูร้อน การเรียนร่วมกับนักศึกษาภาคพิเศษ และโครงการจัดการศึกษาร่วมกับสถานศึกษาหรือหน่วยงานต่างประเทศ ตามเงื่อนไขของทุน", "ข้อ 2 ประกาศและเงื่อนไขที่ใช้", "ให้ใช้ประกาศมหาวิทยาลัยราชภัฏพระนครศรีอยุธยา เรื่อง การรับสมัครนักศึกษาทุนเครือข่ายสถาบันการศึกษา ระดับปริญญาตรี ประจำปีการศึกษา ๒๕๖๙ ลงวันที่ ................................ และประกาศมหาวิทยาลัยราชภัฏพระนครศรีอยุธยา เรื่อง หลักเกณฑ์และเงื่อนไขการรักษาสิทธิการได้รับทุนการศึกษาของนักศึกษาระดับปริญญาตรี ลงวันที่ ........ สิงหาคม พ.ศ. ๒๕๖๙ เมื่อประกาศฉบับดังกล่าวมีผลใช้บังคับ ให้แนบสำเนาประกาศที่ใช้กับผู้รับทุนเป็นส่วนหนึ่งของสัญญา ตามข้อ ๒ ของประกาศหลักเกณฑ์ ให้ยกเลิกประกาศกิจกรรมลงวันที่ ๒๗ ตุลาคม พ.ศ. ๒๕๖๖ และนำชั่วโมงที่มหาวิทยาลัยรับรองตามประกาศเดิมก่อนวันมีผลใช้บังคับมานับสะสมต่อ โดยนับกิจกรรมเดียวกันครั้งเดียว", "ข้อ 3 หน้าที่ของผู้รับทุน", "3.1 รักษาสถานภาพนักศึกษา ประพฤติตามระเบียบ และดำเนินการศึกษาให้เสร็จภายในระยะเวลาที่หลักสูตรกำหนด", "3.2 รักษาผลการเรียนเฉลี่ยสะสม (GPAX) ประจำปีการศึกษาไม่น้อยกว่า ๒.๕๐ โดยใช้ผลภาคเรียนที่ ๑ และ ๒ ที่ประกาศครบทุกวิชาตามข้อ ๔ และข้อ ๑๐ ของประกาศหลักเกณฑ์ตามข้อ ๒ และเข้าร่วมกิจกรรมตามข้อ ๕ ของประกาศดังกล่าว ตลอดหลักสูตรไม่น้อยกว่า ๑๒๐ ชั่วโมง โดยชั้นปีที่ ๑ ไม่น้อยกว่า ๔๐ ชั่วโมง ชั้นปีที่ ๒ ไม่น้อยกว่า ๔๐ ชั่วโมงหรือสะสมไม่น้อยกว่า ๘๐ ชั่วโมง ชั้นปีที่ ๓ ไม่น้อยกว่า ๓๐ ชั่วโมงหรือสะสมไม่น้อยกว่า ๑๑๐ ชั่วโมง และชั้นปีที่ ๔ ภาคเรียนที่ ๑ ไม่น้อยกว่า ๑๐ ชั่วโมงหรือสะสมครบ ๑๒๐ ชั่วโมง", "3.3 แจ้งผู้ให้ทุนเมื่อได้รับหรืออยู่ระหว่างขอรับทุนอื่น และปฏิบัติตามเงื่อนไขการรับทุนซ้ำซ้อน โดยคงข้อยกเว้นกรณีกองทุนเงินให้กู้ยืมเพื่อการศึกษา (กยศ.) หรือกรณีได้รับอนุญาตจากผู้ให้ทุนตามหลักเกณฑ์", "ข้อ 4 การประเมิน ระงับ หรือยุติทุน", "สำหรับปีแรก ให้ใช้ผลประกาศรายชื่อผู้ได้รับทุน ตั้งแต่ปีถัดไปให้พิจารณาตามข้อ ๔ ถึงข้อ ๑๑ ของประกาศหลักเกณฑ์ตามข้อ ๒ โดยตรวจผลการเรียนก่อนชั่วโมงกิจกรรม หากยังประกาศผลไม่ครบทุกวิชา ให้รอผลครบก่อนพิจารณา ผู้รับทุนตรวจและรับรองข้อมูลของตนเอง และดำเนินการซ่อมกิจกรรมตามข้อ ๑๑ หากชั่วโมงยังไม่ครบ", "หากไม่ผ่านเกณฑ์ ให้ระงับสิทธิในปีการศึกษาถัดไปและให้ผู้รับทุนรับภาระค่าใช้จ่ายปีนั้นตามข้อ ๙ เมื่อปฏิบัติครบ ให้กลับมามีสิทธิในปีการศึกษาถัดไปตามประกาศ การระงับหรือเพิกถอนด้วยเหตุอื่นให้เป็นไปตามข้อ ๑๒ ผู้ให้ทุนแจ้งผล เหตุผล วันที่มีผล และช่องทางขอทบทวนหรืออุทธรณ์ พร้อมให้โอกาสชี้แจงตามกฎหมายหรือระเบียบที่ใช้บังคับ", "ข้อ 5 การขอยุติทุนและค่าใช้จ่ายนอกสิทธิ", "ผู้รับทุนที่ประสงค์จะยุติการรับทุนก่อนสำเร็จการศึกษาให้ยื่นคำขอเป็นหนังสือ ผู้ให้ทุนแจ้งผลและวันที่สิ้นสุดสิทธิเป็นหนังสือ ค่าใช้จ่ายนอกขอบเขตทุนหรือค่าใช้จ่ายหลังสิ้นสุดสิทธิให้คิดตามประกาศอัตราค่าธรรมเนียมที่ใช้บังคับ", "ข้อ 6 เหตุและยอดเงินที่อาจเรียกคืน", "การระงับสิทธิรายปีตามข้อ ๙ ของประกาศหลักเกณฑ์ตามข้อ ๒ ให้ผู้รับทุนชำระค่าใช้จ่ายของปีที่ถูกระงับ กรณีอนุมัติให้ขอยุติทุนก่อนสำเร็จการศึกษาตามข้อ ๑๓ ให้เรียกคืนได้เฉพาะเมื่อมีเหตุและฐานอำนาจที่ใช้บังคับตามที่ระบุด้านล่าง", "ให้ตัดยอด ณ วันที่การยุติทุนมีผลตามหนังสืออนุมัติ ภาคเรียนที่ยังไม่ได้ใช้ทุนชำระหรือบันทึกยกเว้นให้ไม่นับ แม้ลงทะเบียนแล้ว ภาคเรียนที่ดำเนินการแล้วให้นับยอดจริงตามหลักฐานการเงินหรือทะเบียน โดยไม่นับเงินที่นักศึกษาชำระเองและหักยอดกลับรายการหรือคืนแล้ว ผู้ให้ทุนแจ้งเหตุ ฐานอำนาจ ยอดแยกภาคเรียน ยอดสุทธิ และกำหนดชำระเป็นหนังสือ", "เหตุที่เรียกคืนได้และช่วงเวลาที่ใช้คำนวณ ...........................................................................................ชื่อประกาศหรือฐานกฎหมายและข้อที่ให้อำนาจ ...................................................................................หากไม่มีฐานเรียกคืน ให้ระบุว่า “ไม่มี” ในช่องข้างต้นและไม่เรียกคืนเงินตามข้อนี้", "ข้อ 7 การแจ้งหนังสือและข้อโต้แย้ง", "คู่สัญญาแจ้งการเปลี่ยนที่อยู่ติดต่อแก่ผู้ให้ทุน ผู้ให้ทุนเก็บหลักฐานการส่งและการรับหนังสือ ผู้รับทุนและผู้ค้ำประกันขอตรวจรายการคำนวณหรือโต้แย้งตามช่องทางของมหาวิทยาลัยได้ ทั้งนี้ การพิจารณาภายในไม่ตัดสิทธิที่จะดำเนินการตามกฎหมายหรือเสนอข้อพิพาทต่อศาลที่มีอำนาจ", "ข้อ 8 การค้ำประกัน", "ผู้ค้ำประกัน คือบุคคลที่ลงนามในนามตนเองเพื่อผูกพันต่อผู้ให้ทุนให้ชำระหนี้ที่ค้ำประกันเมื่อผู้รับทุนไม่ชำระ ตามขอบเขต วงเงิน และเงื่อนไขที่ระบุในข้อนี้", "ผู้ค้ำประกันค้ำเฉพาะหนี้เงินต้นตามข้อ 6 ของสัญญาเลขที่ ............................ ครอบคลุมภาคเรียนปกติตั้งแต่ภาคเรียนที่ 1 ปีการศึกษา 2569 ถึงภาคเรียนที่ 2 ปีการศึกษา 2572 รวมไม่เกิน 8 ภาคเรียน ตามปฏิทินที่ใช้กับรุ่นและหลักสูตรนี้ สำหรับหนี้ที่เกิดตั้งแต่วันที่ ............................ ถึงวันที่ ............................ โดยรับผิดตามยอดคงค้างจริงไม่เกิน ............................ บาท (....................................................) ตามตารางแนบท้าย การเปลี่ยนปฏิทินไม่ขยายวงเงินหรือช่วงเวลาก่อหนี้โดยอัตโนมัติ", "ผู้ค้ำประกันรับผิดในฐานะผู้ค้ำประกันตามกฎหมาย เมื่อผู้รับทุนผิดนัด ผู้ให้ทุนต้องมีหนังสือบอกกล่าวไปยังผู้ค้ำประกันภายใน 60 วันนับแต่วันผิดนัด และจะเรียกชำระจากผู้ค้ำประกันได้เมื่อหนังสือไปถึงแล้ว ผลของการบอกกล่าวล่าช้าและสิทธิของผู้ค้ำประกันให้เป็นไปตามกฎหมาย", "ห้ามลงนามในฐานะผู้ค้ำประกันก่อนระบุเหตุเรียกคืน สัญญาที่ค้ำประกัน วงเงินสูงสุด และระยะเวลาก่อหนี้ครบถ้วน หากไม่มีหนี้คืนทุนที่ต้องค้ำประกัน ให้ระบุว่า “ไม่ใช้การค้ำประกัน” และเว้นส่วนลงนามค้ำประกัน", "ข้อ 9 ผู้แทนโดยชอบธรรม การลงนามสองฐานะ และสำเนาสัญญา", "ผู้แทนโดยชอบธรรม คือผู้มีอำนาจตามกฎหมายในการให้ความยินยอมแก่ผู้รับทุนที่อายุไม่ครบ 20 ปีบริบูรณ์และยังเป็นผู้เยาว์ ในกรณีที่กฎหมายกำหนด ผู้ให้ทุนตรวจหลักฐานอำนาจ และให้ผู้แทนโดยชอบธรรมลงนามยินยอมก่อนผู้รับทุนลงนาม", "หากเข้าเงื่อนไขการค้ำประกันตามข้อ 8 และกฎหมายอนุญาต ให้ผู้แทนโดยชอบธรรมเป็นผู้ค้ำประกันคนเดียวกัน โดยลงลายมือชื่อแยกสองช่อง การลงชื่อในช่องผู้แทนโดยชอบธรรมเป็นการให้ความยินยอมแก่ผู้เยาว์ ส่วนการลงชื่อในช่องผู้ค้ำประกันเป็นการผูกพันในนามตนเองตามข้อ 8 ลายมือชื่อในช่องหนึ่งใช้แทนอีกช่องไม่ได้", "หากเข้ากรณีผลประโยชน์ขัดกันตามประมวลกฎหมายแพ่งและพาณิชย์ มาตรา 1575 ให้ดำเนินการตามที่กฎหมายกำหนด รวมถึงขออนุญาตศาลก่อนทำกิจการในกรณีที่มาตราดังกล่าวใช้บังคับ"];
+let contractQueue=[],contractQueueYear=null,queueRequest=0;
+const contractSelection=new Set();
+function filteredContracts(){
+  const term=$('contractSearch').value.trim().toLowerCase();
+  const mode=$('contractFilter').value,type=$('contractTypeFilter').value;
+  const level=$('contractLevelFilter').value,faculty=$('contractFacultyFilter').value,major=$('contractMajorFilter').value;
+  return contractQueue.filter(row=>
+    (!type||row.kind===type)&&
+    (!level||String(row.year_level)===level)&&(!faculty||row.faculty===faculty)&&(!major||row.major===major)&&
+    (!term||[row.student_code,row.full_name,row.guardian_name].some(value=>String(value??'').toLowerCase().includes(term)))&&
+    (mode==='all'||(mode==='signed'&&row.signed_at)||(mode==='confirmed'&&row.confirmed_at)||(mode==='pending'&&!row.confirmed_at)||
+      (mode==='guardian'&&row.has_guardian&&!row.confirmed_at)||(mode==='ready'&&row.ready&&!row.confirmed_at)));
+}
+function renderContractQueue(){
+  const rows=filteredContracts();
+  const eligible=rows.filter(row=>row.ready&&!row.confirmed_at);
+  const selectAll=$('selectAllContracts');
+  const count=eligible.filter(row=>contractSelection.has(row.student_id)).length;
+  selectAll.checked=eligible.length>0&&count===eligible.length;
+  selectAll.indeterminate=count>0&&count<eligible.length;
+  selectAll.disabled=!eligible.length;
+  $('confirmSelectedContracts').disabled=!count;
+  $('contractQueueCount').textContent='ปี '+(contractQueueYear??schoolYear)+' · พบ '+rows.length+' รายการ · เลือก '+count+' รายการ';
+  $('contractQueueRows').replaceChildren(...rows.map(row=>{
+    const tr=node('tr'),check=node('input'),pick=node('td'),actions=node('td');
+    check.type='checkbox';check.checked=contractSelection.has(row.student_id);
+    check.disabled=!row.ready||Boolean(row.confirmed_at);
+    check.setAttribute('aria-label','เลือก '+row.full_name);
+    check.onchange=()=>{if(check.checked) contractSelection.add(row.student_id);else contractSelection.delete(row.student_id);renderContractQueue();};
+    pick.append(check);
+    const actionGroup=node('div',null,'actions');
+    actionGroup.style.margin='0';
+    function action(label,callback,disabled=false){
+      const button=node('button',label,'secondary');
+      button.type='button';button.disabled=disabled;
+      button.onclick=()=>run(callback,button);
+      actionGroup.append(button);
+    }
+    if(row.confirmed_at) action('ลบการยืนยัน',()=>undoContractConfirmation(row));
+    else action('ยืนยันข้อมูล',()=>confirmContracts([row.student_id]),!row.ready);
+    action('พิมพ์สัญญา',()=>openContractPrint(row.student_id,rosterYear()),!row.confirmed_at);
+    if(row.signed_at) action('ดาวน์โหลดสัญญาสแกน',()=>downloadContractScan(row));
+    else action('ยืนยันสัญญาและอัปโหลดสัญญา',()=>openContractScan(row),!row.confirmed_at);
+    actions.append(actionGroup);
+    const student=node('td',row.student_code+' · '+row.full_name);
+    const course=[row.year_level?'ชั้นปี '+row.year_level:null,row.faculty,row.major].filter(Boolean);
+    if(course.length) student.append(node('div',course.join(' · '),'muted'));
+    tr.append(pick,student,node('td',kinds[row.kind]||row.kind),
+      node('td',row.guardian_name||'ยังไม่มีข้อมูล'),node('td',row.signed_at?'อัปโหลดสัญญาแล้ว · '+thaiDateTime(row.signed_at):row.confirmed_at?
+        'ยืนยันข้อมูลแล้ว · '+thaiDateTime(row.confirmed_at):row.ready?'พร้อมยืนยัน':'ข้อมูลยังไม่ครบหรือไม่พร้อมยืนยัน'),actions);
+    return labelTableRow(tr,'contractQueueRows');
+  }));
+}
+async function loadContractQueue(year){
+  const token=++queueRequest;
+  contractQueue=[];contractQueueYear=null;contractSelection.clear();renderContractQueue();
+  const rows=await api('contract_queue',{},year);
+  if(token!==queueRequest||schoolYear!==year||role!=='staff') return;
+  contractQueue=rows;contractQueueYear=year;
+  for(const [id,key,placeholder] of [
+    ['contractLevelFilter','year_level','ชั้นปีทั้งหมด'],
+    ['contractFacultyFilter','faculty','คณะทั้งหมด'],
+    ['contractMajorFilter','major','สาขาวิชาทั้งหมด']
+  ]){
+    const values=[...new Set(rows.map(row=>row[key]).filter(value=>value!=null&&value!==''))];
+    values.sort((a,b)=>String(a).localeCompare(String(b),'th',{numeric:true}));
+    options($(id),Object.fromEntries(values.map(value=>[value,key==='year_level'?'ชั้นปี '+value:value])),placeholder);
+  }
+  renderContractQueue();
+}
+function contractRevision(row){
+  return {student_id:row.student_id,confirmed_at:row.confirmed_at};
+}
+async function undoContractConfirmation(row){
+  const year=rosterYear();
+  const signedNote=row.signed_at?' ไฟล์ที่ลงนามแล้วจะถูกเก็บเป็นประวัติของการยืนยันครั้งเดิม':'';
+  if(!confirm('ลบการยืนยันและเปิดให้นักศึกษาแก้ข้อมูลเดิม?'+signedNote)) return;
+  await api('contract_unconfirm',contractRevision(row),year);
+  $('notice').textContent='ลบการยืนยันแล้ว นักศึกษาแก้ไขข้อมูลเดิมได้';
+  if(role==='staff'&&schoolYear===year) await loadContractQueue(year);
+}
+let contractScanTarget=null;
+function openContractScan(row){
+  const year=rosterYear();
+  contractScanTarget={year,revision:contractRevision(row)};
+  $('contractScanTarget').textContent=row.student_code+' · '+row.full_name+' · ปี '+year;
+  $('contractScanError').textContent='';
+  $('contractScanForm').reset();
+  $('contractScanDialog').showModal();
+}
+$('cancelContractScan').onclick=()=>$('contractScanDialog').close();
+$('contractScanDialog').onclose=()=>{
+  contractScanTarget=null;
+  $('contractScanForm').reset();
+};
+$('contractScanForm').onsubmit=async event=>{
+  event.preventDefault();
+  const target=contractScanTarget,button=event.submitter,form=event.currentTarget;
+  if(!target) return;
+  button.disabled=true;
+  $('contractScanError').textContent='';
+  try{
+    const file=form.elements.scan.files[0];
+    if(!file||file.size>5242880||await file.slice(0,5).text()!=='%PDF-')
+      throw Error('กรุณาเลือกไฟล์ PDF ขนาดไม่เกิน 5 MB');
+    const encoded=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+      reader.onerror=()=>reject(Error('อ่านไฟล์ PDF ไม่สำเร็จ'));
+      reader.readAsDataURL(file);
+    });
+    if(contractScanTarget!==target) return;
+    await api('contract_sign_upload',{...target.revision,pdf:encoded},target.year);
+    if(contractScanTarget===target) $('contractScanDialog').close();
+    $('notice').textContent='ยืนยันสัญญาและอัปโหลดไฟล์แล้ว';
+    if(role==='staff'&&schoolYear===target.year) await run(()=>loadContractQueue(target.year));
+  }catch(error){
+    if(contractScanTarget===target) $('contractScanError').textContent=error.message;
+  }finally{button.disabled=false;}
+};
+async function downloadContractScan(row){
+  const year=rosterYear();
+  const data=await api('contract_scan_download',contractRevision(row),year);
+  const bytes=Uint8Array.from(atob(data.pdf),character=>character.charCodeAt(0));
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  const link=node('a');
+  link.href=url;link.download='ARU-contract-'+row.student_code+'-'+year+'.pdf';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function confirmContracts(ids){
+  const year=rosterYear();
+  if(year!==contractQueueYear||!ids.length) return;
+  if(!confirm('ยืนยันข้อมูลทำสัญญาทุนปี '+year+' จำนวน '+ids.length+' รายการ? หลังยืนยันจะล็อกข้อมูลและเปิดพิมพ์สัญญา')) return;
+  const result=await api('contract_confirm',{ids},year);
+  $('notice').textContent='ยืนยันสำเร็จ '+result.confirmed+' รายการ · ข้าม '+result.skipped+' รายการ (ยืนยันแล้วหรือไม่เข้าเงื่อนไข)';
+  if(schoolYear===year&&role==='staff') await loadContractQueue(year);
+}
+for(const id of ['contractSearch','contractFilter','contractTypeFilter','contractLevelFilter','contractFacultyFilter','contractMajorFilter']){
+  $(id).addEventListener('input',()=>{contractSelection.clear();renderContractQueue();});
+}
+$('selectAllContracts').onchange=()=>{
+  const selected=$('selectAllContracts').checked;
+  contractSelection.clear();
+  if(selected) for(const row of filteredContracts()) if(row.ready&&!row.confirmed_at) contractSelection.add(row.student_id);
+  renderContractQueue();
+};
+$('confirmSelectedContracts').onclick=()=>run(()=>confirmContracts([...contractSelection]),$('confirmSelectedContracts'));
+$('staffNav').querySelector('[data-panel="contractConfirmPanel"]').addEventListener('click',()=>run(()=>loadContractQueue(rosterYear())));
+$('printStudentContract').onclick=()=>run(()=>openContractPrint(null,rosterYear()),$('printStudentContract'));
+
+let printSettingsRequest=0,printSettingsKey=null;
+function addContractWitness(witness={}){
+  const list=$('contractWitnessRows');
+  if(list.children.length>=30) throw Error('เพิ่มพยานได้สูงสุด 30 คน');
+  const row=node('div',null,'actions');
+  for(const [key,label] of [['name','ชื่อ–สกุลพยาน'],['title','ตำแหน่งพยาน']]){
+    const input=node('input');input.name=key;input.required=true;input.maxLength=180;input.value=witness[key]||'';
+    const field=node('label',label);field.append(input);row.append(field);
+  }
+  const remove=node('button','นำออก','secondary');remove.type='button';remove.onclick=()=>row.remove();
+  row.append(remove);list.append(row);
+}
+$('addContractWitness').onclick=()=>run(()=>addContractWitness());
+function clearPrintSettings(){
+  printSettingsRequest++;printSettingsKey=null;$('printSettingsForm').hidden=true;
+}
+const settingsSearch=$('printSettingsSearch');
+settingsSearch.oninput=clearPrintSettings;
+$('staffNav').querySelector('[data-panel="contractPrintSettingsPanel"]').addEventListener('click',()=>{
+  clearPrintSettings();settingsSearch.elements.year.value=schoolYear;
+  options(settingsSearch.elements.kind,kinds,'เลือกประเภททุน');
+});
+bind('printSettingsSearch',async data=>{
+  clearPrintSettings();
+  const request=printSettingsRequest,year=Number(data.year);
+  const settings=await api('contract_print_settings',{kind:data.kind},year);
+  if(request!==printSettingsRequest||role!=='staff') return;
+  printSettingsKey={kind:data.kind,year};
+  const form=$('printSettingsForm');
+  for(const [key,defaultValue] of Object.entries({grantor_name:'',grantor_title:'',font:'',font_size:12,spacing:'1.4',alignment:'start'})){
+    form.elements[key].value=settings[key]??defaultValue;
+  }
+  $('contractWitnessRows').replaceChildren();
+  for(const witness of settings.witnesses||[]) addContractWitness(witness);
+  form.hidden=false;
+});
+bind('printSettingsForm',async data=>{
+  const key=printSettingsKey;
+  if(!key) return;
+  const witnesses=[...$('contractWitnessRows').children].map(row=>({
+    name:row.querySelector('[name="name"]').value,
+    title:row.querySelector('[name="title"]').value
+  }));
+  const {grantor_name,grantor_title,font,font_size,spacing,alignment}=data;
+  await api('save_contract_print_settings',{kind:key.kind,grantor_name,grantor_title,font,font_size,spacing,alignment,witnesses},key.year);
+  if(printSettingsKey===key) $('notice').textContent='บันทึกการตั้งค่าหน้าพิมพ์ปี '+key.year+' แล้ว';
+});
+
+async function openContractPrint(id,year){
+  const row=await api('contract_print',id?{student_id:id}:{},year);
+  const container=$('contractPrintBody');
+  container.replaceChildren();
+  const settings=row.print_settings||{};
+  const font=settings.font?.replace(/["\\\n\r]/g,'');
+  container.style.fontFamily=font?'"'+font+'", "TH Sarabun New", sans-serif':'';
+  container.style.fontSize=settings.font_size?settings.font_size+'pt':'';
+  container.style.lineHeight=settings.spacing||'';
+  container.style.textAlign=settings.alignment||'';
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(row.confirmed_at));
+  const date=value=>{
+    const parts=String(value??'').split('-');
+    return parts.length===3?parts[2]+'/'+parts[1]+'/'+(Number(parts[0])+543):'—';
+  };
+  const address=person=>[
+    'เลขที่ '+person.house_no,person.village_no?'หมู่ '+person.village_no:'',
+    (person.province==='กรุงเทพมหานคร'?'แขวง ':'ตำบล ')+person.subdistrict,
+    (person.province==='กรุงเทพมหานคร'?'':'อำเภอ ')+person.district,person.province
+  ].filter(Boolean).join(' ');
+  container.append(node('h2','สัญญารับทุนการศึกษา'),node('p','มหาวิทยาลัยราชภัฏพระนครศรีอยุธยา'),
+    node('p',row.kind_name+' · ปีการศึกษา '+row.year),
+    node('p','ฉบับสำหรับตรวจและกรอกรายละเอียดก่อนลงนาม'),
+    node('p','สัญญาเลขที่ .................................... วันที่ทำสัญญา ....................................'));
+  if(row.photo){
+    const photo=node('img');photo.alt='รูปนักศึกษา';photo.className='contract-print-photo';photo.src='data:image/jpeg;base64,'+row.photo;
+    container.prepend(photo);
+  }
+  container.append(node('p','ผู้ให้ทุน มหาวิทยาลัยราชภัฏพระนครศรีอยุธยา โดย '+(settings.grantor_name||'....................................')+' '+(settings.grantor_title||'ผู้มีอำนาจลงนามแทนมหาวิทยาลัย')),
+    node('h3','ผู้รับทุน'),node('p',row.full_name+' · รหัส '+row.student_code+' · '+row.faculty+' · '+row.major),
+    node('p','เลขประจำตัวประชาชน '+row.student.id_number+' · เกิด '+date(row.student.birth_date)+' · อายุ ณ วันที่ยืนยัน '+ageYears(row.student.birth_date,today)+' ปี'),
+    node('p','วันออกบัตร '+date(row.student.card_issue_date)+' · วันบัตรหมดอายุ '+date(row.student.card_expiry_date)),
+    node('p',address(row.student)+' · โทรศัพท์ '+row.student.phone),
+    node('h3','ข้อมูลผู้ปกครอง'),
+    node('p',row.guardian_name+' · '+(row.kinship||kin[row.relationship]||'')+' · เลขประจำตัวประชาชน '+row.guardian.id_number),
+    node('p','เกิด '+date(row.guardian.birth_date)+' · อายุ ณ วันที่ยืนยัน '+ageYears(row.guardian.birth_date,today)+' ปี'),
+    node('p',address(row.guardian)+' · โทรศัพท์ '+row.guardian.phone));
+  if(row.kind==='network'){
+    for(const text of networkContractClauses) container.append(node(/^ข้อ \d/.test(text)?'h3':'p',text));
+  }else{
+    container.append(node('h3','ข้อกำหนดตามแบบสัญญาทุนของมหาวิทยาลัย'),
+      node('p','ประกาศและแบบสัญญาที่ใช้กับทุนประเภทนี้ ........................................................................'));
+  }
+  if(row.conditions) container.append(node('h3','เงื่อนไขเพิ่มเติมของประเภททุน'),node('p',row.conditions,'contract-preserve'));
+  const signers=[
+    ['ผู้ให้ทุน',settings.grantor_name,settings.grantor_title],
+    ['ผู้รับทุน',row.full_name],
+    ['ผู้ค้ำประกัน (เมื่อใช้เงื่อนไขค้ำประกัน)',row.guardian_name],
+    ['ผู้แทนโดยชอบธรรม (เมื่อกฎหมายกำหนด)',row.guardian_name],
+    ...(settings.witnesses??[{}]).map((w,i)=>['พยาน'+(settings.witnesses?.length>1?' คนที่ '+(i+1):''),w.name,w.title])
+  ];
+  for(const [label,name,title] of signers){
+    const signature=node('div',null,'contract-signature');
+    signature.append(node('p','ลงชื่อ ............................................................ '+label));
+    if(name) signature.append(node('p','('+name+')'));
+    if(title) signature.append(node('p',title));
+    container.append(signature);
+  }
+  $('contractPrintDialog').showModal();
+}
+$('closeContractPrint').onclick=()=>$('contractPrintDialog').close();
+$('printContractNow').onclick=()=>window.print();
+
+let accountEmail='', authHistory=null, passwordTarget='', recovering=false;
+const authDateFormat=new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'});
+const authDate=value=>value?authDateFormat.format(new Date(value)):'—';
+function authRow(values){
+  const row=node('tr');row.append(...values.map(value=>node('td',value??'—')));return row;
+}
+function renderAuthHistory(){
+  $('authAccounts').replaceChildren(...(authHistory?.accounts||[]).map(a=>{
+    const row=authRow([a.student_code,a.name,a.email,a.role==='staff'?'ผู้ดูแลระบบ':'นักศึกษา',a.pending?'รอตั้งรหัสผ่าน':a.password_changed_at?'เปลี่ยนรหัสผ่านแล้ว':'ไม่มีประวัติการเปลี่ยน',authDate(a.password_changed_at)]);
+    const cell=node('td');
+    if(a.role==='student'){
+      const button=node('button','ตั้งรหัสผ่านใหม่','secondary');button.type='button';
+      button.onclick=()=>{
+        passwordTarget=a.student_code;
+        $('adminPasswordTarget').textContent=[a.student_code,a.name,a.email].join(' · ');
+        $('adminPasswordError').textContent='';
+        $('adminPasswordDialog').showModal();
+      };
+      cell.append(button);
+    }
+    row.append(cell);return row;
+  }));
+  $('authEvents').replaceChildren(...(authHistory?.events||[]).map(e=>authRow([
+    e.student_code,e.name,e.email,authDate(e.occurred_at),e.event==='login'?'เข้าสู่ระบบสำเร็จ':'เปลี่ยนรหัสผ่าน'
+  ])));
+}
+async function loadAuthHistory(){
+  const filters=payload($('authFilters'));
+  if(filters.from&&filters.to&&filters.from>filters.to) throw Error('วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด');
+  authHistory=await api('auth_history',filters);renderAuthHistory();
+}
+bind('authFilters',loadAuthHistory);
+$('staffNav').querySelector('[data-panel="authHistoryPanel"]').addEventListener('click',()=>run(loadAuthHistory));
+$('cancelAdminPassword').onclick=()=>$('adminPasswordDialog').close();
+$('adminPasswordDialog').onclose=()=>{passwordTarget='';$('adminPasswordForm').reset();};
+$('adminPasswordForm').onsubmit=async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const data=payload(form);
+  const button=event.submitter;
+  $('adminPasswordError').textContent='';
+  button.disabled=true;
+  try{
+    if(data.password!==data.confirmation) throw Error('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+    if(data.password.includes(passwordTarget)||new TextEncoder().encode(data.password).length>72)
+      throw Error('รหัสผ่านต้องไม่มีรหัสนักศึกษาและยาวไม่เกิน 72 ไบต์');
+    const {error}=await db.functions.invoke('student-password-reset',{body:{student_code:passwordTarget,password:data.password}});
+    if(error){
+      const response=await error.context?.json?.().catch(()=>null);
+      throw Error(response?.error||'ตั้งรหัสผ่านไม่ได้ กรุณาตรวจสอบการเชื่อมต่อบริการ');
+    }
+    $('adminPasswordDialog').close();
+    $('notice').textContent='ตั้งรหัสผ่านใหม่ให้นักศึกษาแล้ว';
+    await run(loadAuthHistory);
+  }catch(error){$('adminPasswordError').textContent=error.message;}
+  finally{button.disabled=false;}
+};
+
 async function sessionView(session) {
   $('workspace').hidden=true;$('staff').hidden=true;$('student').hidden=true;
+  $('passwordSetup').hidden=true;accountEmail='';
+  if(!session){
+    clearPrintSettings();$('printSettingsForm').reset();$('contractWitnessRows').replaceChildren();
+    authHistory=null;$('authFilters').reset();renderAuthHistory();
+    $('newPassword').reset();$('changeStudentPassword').reset();
+  }
   $('login').hidden=Boolean(session);$('logout').hidden=!session;
   $('accountName').hidden=true;showPhoto('accountPhoto',null);
-  if(!session){clearContract();$('historyYears').replaceChildren();$('historySummary').textContent='';records=[];visible=[];$('notice').textContent='';return;}
+  if(!session){queueRequest++;contractQueue=[];contractQueueYear=null;contractSelection.clear();$('contractQueueRows').replaceChildren();$('contractPrintBody').replaceChildren();$('contractPrintDialog').close();$('contractScanDialog').close();contractScanTarget=null;clearContract();$('historyYears').replaceChildren();$('historySummary').textContent='';records=[];visible=[];$('notice').textContent='';return;}
+  if(recovering){
+    accountEmail=session.user.email||'';
+    $('passwordSetup').hidden=false;return;
+  }
   const profile=await api('profile');
+  if(profile.password_session_expired){
+    const {error}=await db.auth.signOut({scope:'local'});
+    if(error) throw error;
+    await sessionView(null);
+    $('notice').textContent='กรุณาเข้าสู่ระบบด้วยรหัสผ่านปัจจุบัน';return;
+  }
   role=profile.role;
+  accountEmail=profile.email;
+  $('studentAccountEmail').textContent=role==='student'?accountEmail:'';
   $('signedInName').textContent=profile.full_name||'—';
   $('signedInRole').textContent=role==='staff'?'ผู้ดูแลระบบ · Admin':'นักศึกษา · Student';
   $('accountName').hidden=false;showPhoto('accountPhoto',profile.photo);
+  if(profile.password_setup_required){
+    $('passwordSetup').hidden=false;return;
+  }
   $(role==='staff'?'staffSidebar':'studentSidebar').prepend($('yearPanel'));
   if(role==='staff') showStaffPanel('reportPanel');
   else{
@@ -981,18 +1483,72 @@ async function sessionView(session) {
   await refresh();
   $('workspace').hidden=false;$('staff').hidden=role!=='staff';$('student').hidden=role!=='student';
 }
+async function saveStudentPassword(data,form){
+  if(data.password!==data.confirmation) throw Error('รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+  const code=/^([0-9]+)@aru[.]ac[.]th$/i.exec(accountEmail)?.[1];
+  if(code&&data.password.includes(code)) throw Error('กรุณาตั้งรหัสผ่านที่ไม่มีรหัสนักศึกษา');
+  if(data.current){
+    if(data.email.trim().toLowerCase()!==accountEmail.toLowerCase()) throw Error('อีเมลไม่ตรงกับบัญชีที่เข้าสู่ระบบ');
+    if(data.password===data.current) throw Error('กรุณาใช้รหัสผ่านใหม่ที่ต่างจากรหัสผ่านปัจจุบัน');
+    const {error}=await db.auth.signInWithPassword({email:accountEmail,password:data.current});
+    if(error) throw Error('รหัสผ่านปัจจุบันไม่ถูกต้อง หรือไม่สามารถยืนยันได้');
+  }
+  const {error}=await db.auth.updateUser({password:data.password});
+  if(error) throw error;
+  form.reset();
+  const {error:logoutError}=await db.auth.signOut();
+  if(logoutError) throw logoutError;
+  clearRecovery();
+  await sessionView(null);$('notice').textContent='เปลี่ยนรหัสผ่านแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่';
+}
+bind('newPassword',saveStudentPassword);
+bind('changeStudentPassword',saveStudentPassword);
+function clearRecovery(){
+  recovering=false;
+  const url=new URL(location.href);
+  if(url.searchParams.has('reset_password')){
+    url.searchParams.delete('reset_password');url.hash='';
+    history.replaceState(history.state,'',url);
+  }
+}
+bind('forgotPasswordForm',async(data,form)=>{
+  const redirect=new URL(location.href);
+  if(!['https:','http:'].includes(redirect.protocol)) throw Error('กรุณาเปิดระบบผ่านเว็บเพื่อขอลิงก์ตั้งรหัสผ่าน');
+  redirect.search='';redirect.hash='';redirect.searchParams.set('reset_password','1');
+  const {error}=await db.auth.resetPasswordForEmail(data.email.trim(),{redirectTo:redirect.href});
+  if(error) throw Error('ส่งคำขอไม่สำเร็จ กรุณาลองใหม่ภายหลัง');
+  form.reset();$('forgotPassword').open=false;
+  $('notice').textContent='หากอีเมลนี้อยู่ในระบบ จะได้รับลิงก์ตั้งรหัสผ่านใหม่';
+});
 bind('loginForm',async(data,form)=>{
   const {data:auth,error}=await db.auth.signInWithPassword(data);
   if(error) throw Error('เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน');
   form.reset();await sessionView(auth.session);
 });
 $('logout').onclick=()=>run(async()=>{
-  const {error}=await db.auth.signOut();if(error) throw error;await sessionView(null);
+  const {error}=await db.auth.signOut();if(error) throw error;clearRecovery();await sessionView(null);
 },$('logout'));
 run(async()=>{
   if(!projectUrl.startsWith('https://')||publicKey.startsWith('YOUR_')) throw Error('กรุณาตั้งค่า URL และ Publishable Key ของ Supabase ก่อนเปิดใช้งาน');
+  const redirect=new URL(location.href);
+  const fragment=new URLSearchParams(redirect.hash.slice(1));
+  const isResetRoute=redirect.searchParams.has('reset_password');
   db=window.supabase.createClient(projectUrl,publicKey);
-  const {data,error}=await db.auth.getSession();if(error) throw error;
+  db.auth.onAuthStateChange(event=>{
+    if(event==='PASSWORD_RECOVERY') recovering=true;
+  });
+  const {data,error}=await db.auth.getSession();
+  if(error) throw error;
+  recovering=Boolean(data.session&&(recovering||
+    (fragment.get('type')==='recovery'&&fragment.get('access_token')===data.session.access_token)));
+  if(isResetRoute&&!recovering){
+    if(data.session){
+      const logout=await db.auth.signOut({scope:'local'});
+      if(logout.error) throw logout.error;
+    }
+    clearRecovery();await sessionView(null);
+    $('notice').textContent='ลิงก์ตั้งรหัสผ่านไม่ถูกต้องหรือหมดอายุ กรุณาขอลิงก์ใหม่';return;
+  }
   await sessionView(data.session);
 });
 </script></body></html>
